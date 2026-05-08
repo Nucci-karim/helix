@@ -62,8 +62,7 @@ export default function App() {
           scaleStart={1.1}
           scaleEnd={1}
           flashColor="rgba(214,141,58,0.6)"
-          intro={<ChapterIntro number="01" word="ORIGIN" accent="text-amber" />}
-          introEnd={0.14}
+          intro={<ChapterIntro number="01" word="ORIGIN" accent="text-amber" position="left" />}
           outroEffect="glitch"
           outroStart={0.66}
           outro={
@@ -117,20 +116,22 @@ export default function App() {
           scaleStart={1}
           scaleEnd={1.1}
           flashColor="rgba(232,224,212,0.4)"
-          intro={<ChapterIntro number="02" word="FORM" accent="text-bone" />}
-          introEnd={0.14}
+          intro={<ChapterIntro number="02" word="FORM" accent="text-bone" position="right" />}
           outroEffect="multiply"
           outroStart={0.66}
           outro={
             <>
-              <Scrim direction="center" opacity={0.5} />
+              <Scrim direction="right" opacity={0.55} />
               <ChapterMeta chapter="02.5 · iteration" label="variation" id="hlx-004" />
-              <div className="absolute inset-0 flex items-center justify-center px-6 text-center">
-                <div className="bg-ink/45 backdrop-blur-sm px-10 py-8 rounded-sm">
-                  <div className="text-mono text-[11px] tracking-[0.4em] uppercase text-bone/85 mb-6">
+              <div className="absolute inset-0 flex items-center justify-end px-6 md:px-16 pointer-events-none">
+                <div className="max-w-2xl text-right">
+                  <div className="text-mono text-[11px] tracking-[0.4em] uppercase text-bone/90 mb-6 drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]">
                     · variation
                   </div>
-                  <h2 className="text-display text-[12vw] md:text-[7vw] leading-[0.9] font-light tracking-tighter">
+                  <h2
+                    className="text-display text-[12vw] md:text-[7vw] leading-[0.9] font-light tracking-tighter text-bone"
+                    style={{ filter: 'drop-shadow(0 6px 22px rgba(0,0,0,0.95)) drop-shadow(0 0 22px rgba(0,0,0,0.55))' }}
+                  >
                     <span className="italic">four</span> takes
                     <br />
                     one truth.
@@ -182,8 +183,7 @@ export default function App() {
           hueStart={0}
           hueEnd={-15}
           flashColor="rgba(255,122,69,0.6)"
-          intro={<ChapterIntro number="03" word="RELEASE" accent="text-ember" />}
-          introEnd={0.14}
+          intro={<ChapterIntro number="03" word="RELEASE" accent="text-ember" position="left" />}
           outroEffect="darken"
           outroDarken={0.78}
           outroStart={0.62}
@@ -237,8 +237,7 @@ export default function App() {
           scaleStart={1.12}
           scaleEnd={1}
           flashColor="rgba(126,232,255,0.5)"
-          intro={<ChapterIntro number="04" word="RESOLVE" accent="text-cyan" />}
-          introEnd={0.14}
+          intro={<ChapterIntro number="04" word="RESOLVE" accent="text-cyan" position="right" />}
           outroEffect="darken"
           outroDarken={0.86}
           outroStart={0.6}

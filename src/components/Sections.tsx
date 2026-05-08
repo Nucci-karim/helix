@@ -11,7 +11,7 @@ type FrameSectionProps = {
   pinDistance?: string
   children?: ReactNode
   intro?: ReactNode
-  introEnd?: number // pin progress where intro phase ends (default 0.14)
+  introEnd?: number // pin progress where intro phase ends (default 0.32)
   outro?: ReactNode
   outroEffect?: 'glitch' | 'multiply' | 'darken'
   outroStart?: number // pin progress where outro phase begins (default 0.7)
@@ -26,7 +26,7 @@ type FrameSectionProps = {
 
 export function FrameSection({
   segment, pinDistance = '+=300%', children,
-  intro, introEnd = 0.14,
+  intro, introEnd = 0.32,
   outro, outroEffect, outroStart = 0.7, outroDarken = 0,
   scaleStart = 1, scaleEnd = 1, hueStart = 0, hueEnd = 0,
   className = '', flashColor,
