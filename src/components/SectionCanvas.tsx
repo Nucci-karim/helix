@@ -152,27 +152,43 @@ export default function SectionCanvas({ state }: Props) {
         }
       }
 
-      // Multiply grid
+      // Echo smear — fluid hue-shifted copies that drift, no hard grid
       if (sm.multiply > 0.01) {
         const mo = sm.multiply
-        ctx.fillStyle = `rgba(10,10,15,${0.35 * mo})`
+        // Slight darken to make echoes pop
+        ctx.fillStyle = `rgba(10,10,15,${0.28 * mo})`
         ctx.fillRect(0, 0, w, h)
-        const cellW = w / 2, cellH = h / 2
-        const tints = [{ hue: 0 }, { hue: 90 }, { hue: 200 }, { hue: 290 }]
-        const cellCover = Math.max(cellW / FRAME_W, cellH / FRAME_H) * 1.1
-        const cdw = FRAME_W * cellCover, cdh = FRAME_H * cellCover
-        for (let i = 0; i < 4; i++) {
-          const cx = (i % 2) * cellW
-          const cy = Math.floor(i / 2) * cellH
+        const t = performance.now() / 1000
+        // 4 echoes orbit slightly around center with different hues
+        const echoes = [
+          { hue: 0,   ang: 0 },                // amber
+          { hue: 90,  ang: Math.PI * 0.5 },    // green
+          { hue: 200, ang: Math.PI },          // blue
+          { hue: 290, ang: Math.PI * 1.5 },    // magenta
+        ]
+        const orbit = 60 * mo // px drift radius
+        const echoScale = 1 + 0.04 * mo
+        const dwE = FRAME_W * cover * echoScale
+        const dhE = FRAME_H * cover * echoScale
+        ctx.globalCompositeOperation = 'lighter'
+        for (let i = 0; i < echoes.length; i++) {
+          const e = echoes[i]
+          const ox = Math.cos(e.ang + t * 0.3) * orbit
+          const oy = Math.sin(e.ang + t * 0.3) * orbit * 0.5
+          const exX = (w - dwE) / 2 + ox
+          const exY = (h - dhE) / 2 + oy
           ctx.save()
-          ctx.beginPath()
-          ctx.rect(cx + 4, cy + 4, cellW - 8, cellH - 8)
-          ctx.clip()
-          ctx.globalAlpha = 0.85 * mo
-          ctx.filter = `hue-rotate(${tints[i].hue}deg) saturate(1.4) brightness(0.95)`
-          ctx.drawImage(activeImg, cx + (cellW - cdw) / 2, cy + (cellH - cdh) / 2, cdw, cdh)
+          ctx.globalAlpha = 0.42 * mo
+          ctx.filter = `hue-rotate(${e.hue}deg) saturate(1.6) blur(${1.5 * mo}px)`
+          ctx.drawImage(activeImg, exX, exY, dwE, dhE)
           ctx.restore()
         }
+        ctx.globalCompositeOperation = 'source-over'
+        // Center bright re-draw to keep clarity
+        ctx.save()
+        ctx.globalAlpha = 0.55 * mo
+        ctx.drawImage(activeImg, dx, dy, dw, dh)
+        ctx.restore()
       }
 
       // Wipe ring

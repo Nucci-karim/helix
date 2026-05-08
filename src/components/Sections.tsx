@@ -11,7 +11,7 @@ type FrameSectionProps = {
   pinDistance?: string
   children?: ReactNode
   outro?: ReactNode
-  outroEffect?: 'glitch'
+  outroEffect?: 'glitch' | 'multiply'
   outroStart?: number // pin progress where outro phase begins (default 0.7)
   scaleStart?: number
   scaleEnd?: number
@@ -54,20 +54,22 @@ export function FrameSection({
         let flash = 0
         if (p < 0.06) flash = (1 - p / 0.06) * 0.5
         else if (p > 0.94) flash = ((p - 0.94) / 0.06) * 0.4
-        // Outro phase: glitch ramp + content swap
+        // Outro phase: effect ramp + content swap
         let glitch = 0
+        let multiply = 0
         let mainOpacity = 1
         let outroOpacity = 0
         if (hasOutro && p > outroStart) {
           const op = (p - outroStart) / (1 - outroStart) // 0..1 inside outro
-          // crossfade content (faster than glitch ramp)
           mainOpacity = Math.max(0, 1 - op * 1.4)
           outroOpacity = Math.min(1, Math.max(0, (op - 0.15) * 1.5))
           if (outroEffect === 'glitch') {
-            // ramp 0..0.4 then sustained pulse around 0.5..0.7
             glitch = op < 0.5
               ? op * 1.2
               : 0.55 + Math.sin(op * Math.PI * 6) * 0.18
+          } else if (outroEffect === 'multiply') {
+            // ease in then sustain at peak
+            multiply = op < 0.5 ? op * 2 : 1
           }
         }
         if (content) content.style.opacity = String(mainOpacity)
@@ -77,7 +79,7 @@ export function FrameSection({
           progress: videoP,
           scale: scaleStart + (scaleEnd - scaleStart) * videoP,
           hueShift: hueStart + (hueEnd - hueStart) * videoP,
-          darken: 0, glitchAmount: glitch, multiplyOpacity: 0,
+          darken: 0, glitchAmount: glitch, multiplyOpacity: multiply,
           flashColor, flashAmount: flash,
         })
       },

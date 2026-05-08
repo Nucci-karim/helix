@@ -4,7 +4,7 @@ import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Loader from './components/Loader'
 import { TopBar, ScrollHint, ChapterMeta, CaptionTicker, ScrollRail } from './components/Chrome'
-import { FrameSection, BreakSection, WipeSection, EditorialSection } from './components/Sections'
+import { FrameSection, WipeSection, EditorialSection } from './components/Sections'
 import { Scrim, Letterbox, TransitionEdges } from './components/Scrims'
 import ChapterCard from './components/ChapterCard'
 import Countdown from './components/Countdown'
@@ -126,8 +126,34 @@ export default function App() {
           accent="text-bone"
         />
 
-        {/* VERTICAL PIN — Segment B */}
-        <FrameSection segment="b" pinDistance="+=380%" scaleStart={1} scaleEnd={1.1} flashColor="rgba(232,224,212,0.4)">
+        {/* VERTICAL PIN — Segment B — with inline multiply outro (echo smear + variation copy) */}
+        <FrameSection
+          segment="b"
+          pinDistance="+=540%"
+          scaleStart={1}
+          scaleEnd={1.1}
+          flashColor="rgba(232,224,212,0.4)"
+          outroEffect="multiply"
+          outroStart={0.62}
+          outro={
+            <>
+              <Scrim direction="center" opacity={0.5} />
+              <ChapterMeta chapter="02.5 · iteration" label="variation" id="hlx-004" />
+              <div className="absolute inset-0 flex items-center justify-center px-6 text-center">
+                <div className="bg-ink/45 backdrop-blur-sm px-10 py-8 rounded-sm">
+                  <div className="text-mono text-[11px] tracking-[0.4em] uppercase text-bone/85 mb-6">
+                    · variation
+                  </div>
+                  <h2 className="text-display text-[12vw] md:text-[7vw] leading-[0.9] font-light tracking-tighter">
+                    <span className="italic">four</span> takes
+                    <br />
+                    one truth.
+                  </h2>
+                </div>
+              </div>
+            </>
+          }
+        >
           <TransitionEdges topHeight={180} bottomHeight={180} />
           <Scrim direction="left" />
           <Scrim direction="right" />
@@ -159,25 +185,6 @@ export default function App() {
             </div>
           </div>
         </FrameSection>
-
-        {/* MULTIPLY GRID — B frozen */}
-        <BreakSection effect="multiply" freezeSegment="b" freezeProgress={0.92}>
-          <TransitionEdges topHeight={180} bottomHeight={180} />
-          <Scrim direction="center" opacity={0.5} />
-          <ChapterMeta chapter="02.5 · iteration" label="variation" id="hlx-004" />
-          <div className="absolute inset-0 flex items-center justify-center px-6 text-center pointer-events-none z-10">
-            <div className="bg-ink/40 backdrop-blur-sm px-10 py-8 rounded-sm">
-              <div className="text-mono text-[11px] tracking-[0.4em] uppercase text-bone/85 mb-6">
-                · variation
-              </div>
-              <h2 className="text-display text-[12vw] md:text-[7vw] leading-[0.9] font-light tracking-tighter">
-                <span className="italic">four</span> takes
-                <br />
-                one truth.
-              </h2>
-            </div>
-          </div>
-        </BreakSection>
 
         {/* CHAPTER 03 — RELEASE */}
         <ChapterCard
