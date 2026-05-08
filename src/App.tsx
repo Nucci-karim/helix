@@ -6,7 +6,7 @@ import Loader from './components/Loader'
 import { TopBar, ScrollHint, ChapterMeta, CaptionTicker, ScrollRail } from './components/Chrome'
 import { FrameSection } from './components/Sections'
 import { Scrim, Letterbox, TransitionEdges } from './components/Scrims'
-import Countdown from './components/Countdown'
+import ChapterIntro from './components/ChapterIntro'
 import { FramesProvider } from './lib/frames-context'
 import { preloadAllFrames, type FrameStore } from './lib/preload'
 
@@ -22,22 +22,6 @@ const TICKER_ITEMS = [
   'every brand has a sequence',
   'commission a study at velicostudio.com',
 ]
-
-// Reusable big chapter title overlay used as `intro` of each FrameSection
-function ChapterIntro({ number, word, accent = 'text-amber' }: { number: string; word: string; accent?: string }) {
-  return (
-    <div className="absolute inset-0 flex flex-col justify-center px-6 md:px-16 max-w-7xl mx-auto bg-ink/55 backdrop-blur-sm">
-      <div className="text-mono text-[10px] tracking-[0.4em] uppercase text-bone/50 mb-4">chapter</div>
-      <div className={`text-display text-[20vw] md:text-[14vw] font-light leading-none tracking-tighter ${accent}`}>
-        {number}
-      </div>
-      <div className="h-px w-full bg-bone/30 my-3" />
-      <div className="text-display text-[12vw] md:text-[8vw] font-light italic leading-[0.9] tracking-tighter text-bone">
-        {word}
-      </div>
-    </div>
-  )
-}
 
 export default function App() {
   const [progress, setProgress] = useState(0)
@@ -69,9 +53,6 @@ export default function App() {
       <TopBar />
       <ScrollRail />
       <main className="relative">
-
-        {/* COUNTDOWN INTRO */}
-        <Countdown />
 
         {/* CHAPTER 01 — ORIGIN
             intro: chapter title · main: hero copy · outro: glitch + interference */}

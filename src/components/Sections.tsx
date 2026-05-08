@@ -75,9 +75,15 @@ export function FrameSection({
         let outroOpacity = 0
         if (hasIntro) {
           if (p < introEnd) {
-            // intro fully visible at start, fades by introEnd
-            introOpacity = 1 - Math.min(1, p / introEnd) ** 1.6
-            mainOpacity = Math.min(1, (p / introEnd) * 1.2)
+            // intro stays visible through most of the phase (lets the slide-in
+            // animation play fully), then fades quickly in the last 25%
+            const holdEnd = introEnd * 0.75
+            if (p < holdEnd) {
+              introOpacity = 1
+            } else {
+              introOpacity = 1 - (p - holdEnd) / (introEnd - holdEnd)
+            }
+            mainOpacity = Math.min(1, Math.max(0, (p - introEnd * 0.7) / (introEnd * 0.3)))
           } else {
             introOpacity = 0
           }
