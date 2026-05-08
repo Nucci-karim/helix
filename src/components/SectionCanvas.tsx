@@ -36,6 +36,7 @@ export default function SectionCanvas({ state }: Props) {
 
     let raf = 0
     let w = 0, h = 0
+    let visible = true
     const sm = {
       progress: state.progress,
       scale: state.scale,
@@ -65,6 +66,23 @@ export default function SectionCanvas({ state }: Props) {
     const ro = new ResizeObserver(resize)
     ro.observe(canvas)
     window.addEventListener('resize', resize)
+
+    // Pause RAF when canvas is off-screen
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          const wasVisible = visible
+          visible = e.isIntersecting
+          if (!wasVisible && visible) {
+            // restart loop
+            cancelAnimationFrame(raf)
+            raf = requestAnimationFrame(draw)
+          }
+        }
+      },
+      { rootMargin: '120px 0px' },
+    )
+    io.observe(canvas)
 
     const drawFrame = (seg: SegmentId, progress: number, scale: number, hue: number, alpha: number) => {
       const segArr = frames[seg]
@@ -219,13 +237,14 @@ export default function SectionCanvas({ state }: Props) {
         ctx.fillRect(0, 0, w, h)
       }
 
-      raf = requestAnimationFrame(draw)
+      if (visible) raf = requestAnimationFrame(draw)
     }
     raf = requestAnimationFrame(draw)
 
     return () => {
       cancelAnimationFrame(raf)
       ro.disconnect()
+      io.disconnect()
       window.removeEventListener('resize', resize)
     }
   }, [frames, ratio])

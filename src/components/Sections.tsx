@@ -10,9 +10,12 @@ type FrameSectionProps = {
   segment: SegmentId
   pinDistance?: string
   children?: ReactNode
+  intro?: ReactNode
+  introEnd?: number // pin progress where intro phase ends (default 0.14)
   outro?: ReactNode
-  outroEffect?: 'glitch' | 'multiply'
+  outroEffect?: 'glitch' | 'multiply' | 'darken'
   outroStart?: number // pin progress where outro phase begins (default 0.7)
+  outroDarken?: number // peak darken amount during outro (default 0)
   scaleStart?: number
   scaleEnd?: number
   hueStart?: number
@@ -23,11 +26,13 @@ type FrameSectionProps = {
 
 export function FrameSection({
   segment, pinDistance = '+=300%', children,
-  outro, outroEffect, outroStart = 0.7,
+  intro, introEnd = 0.14,
+  outro, outroEffect, outroStart = 0.7, outroDarken = 0,
   scaleStart = 1, scaleEnd = 1, hueStart = 0, hueEnd = 0,
   className = '', flashColor,
 }: FrameSectionProps) {
   const ref = useRef<HTMLDivElement>(null)
+  const introRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const outroRef = useRef<HTMLDivElement>(null)
   const [canvasState, setCanvasState] = useState<SectionCanvasState>({
@@ -39,39 +44,57 @@ export function FrameSection({
   useEffect(() => {
     const el = ref.current
     const content = contentRef.current
+    const introEl = introRef.current
     const outroEl = outroRef.current
     if (!el) return
+    const hasIntro = !!intro
     const hasOutro = !!outro
     const pin = ScrollTrigger.create({
       trigger: el, start: 'top top', end: pinDistance,
-      pin: true, pinSpacing: true, scrub: 0.6,
+      pin: true, pinSpacing: true, scrub: 0.3,
       onUpdate: (self) => {
         if (!self.isActive) return
         const p = self.progress
-        // Map progress: video scrubs 0..1 across [0..outroStart], holds at 1 during outro
-        const videoP = hasOutro ? Math.min(1, p / outroStart) : p
+        // Map progress: video scrubs 0..1 across [introEnd..outroStart], holds at edges
+        const phaseLen = (hasOutro ? outroStart : 1) - (hasIntro ? introEnd : 0)
+        const phaseStart = hasIntro ? introEnd : 0
+        let videoP: number
+        if (p < phaseStart) videoP = 0
+        else if (p > phaseStart + phaseLen) videoP = 1
+        else videoP = (p - phaseStart) / phaseLen
         // Flash punches at start and end
         let flash = 0
         if (p < 0.06) flash = (1 - p / 0.06) * 0.5
         else if (p > 0.94) flash = ((p - 0.94) / 0.06) * 0.4
-        // Outro phase: effect ramp + content swap
+        // Effect ramps + content opacity
         let glitch = 0
         let multiply = 0
+        let darken = 0
+        let introOpacity = 0
         let mainOpacity = 1
         let outroOpacity = 0
+        if (hasIntro) {
+          if (p < introEnd) {
+            // intro fully visible at start, fades by introEnd
+            introOpacity = 1 - Math.min(1, p / introEnd) ** 1.6
+            mainOpacity = Math.min(1, (p / introEnd) * 1.2)
+          } else {
+            introOpacity = 0
+          }
+        }
         if (hasOutro && p > outroStart) {
-          const op = (p - outroStart) / (1 - outroStart) // 0..1 inside outro
+          const op = (p - outroStart) / (1 - outroStart)
           mainOpacity = Math.max(0, 1 - op * 1.4)
           outroOpacity = Math.min(1, Math.max(0, (op - 0.15) * 1.5))
           if (outroEffect === 'glitch') {
-            glitch = op < 0.5
-              ? op * 1.2
-              : 0.55 + Math.sin(op * Math.PI * 6) * 0.18
+            glitch = op < 0.5 ? op * 1.2 : 0.55 + Math.sin(op * Math.PI * 6) * 0.18
           } else if (outroEffect === 'multiply') {
-            // ease in then sustain at peak
             multiply = op < 0.5 ? op * 2 : 1
+          } else if (outroEffect === 'darken') {
+            darken = op < 0.5 ? op * 2 * outroDarken : outroDarken
           }
         }
+        if (introEl) introEl.style.opacity = String(introOpacity)
         if (content) content.style.opacity = String(mainOpacity)
         if (outroEl) outroEl.style.opacity = String(outroOpacity)
         setCanvasState({
@@ -79,7 +102,7 @@ export function FrameSection({
           progress: videoP,
           scale: scaleStart + (scaleEnd - scaleStart) * videoP,
           hueShift: hueStart + (hueEnd - hueStart) * videoP,
-          darken: 0, glitchAmount: glitch, multiplyOpacity: multiply,
+          darken, glitchAmount: glitch, multiplyOpacity: multiply,
           flashColor, flashAmount: flash,
         })
       },
@@ -93,17 +116,23 @@ export function FrameSection({
       })
     }
     if (outroEl) gsap.set(outroEl, { opacity: 0 })
+    if (introEl) gsap.set(introEl, { opacity: hasIntro ? 1 : 0 })
     return () => {
       pin.kill()
       contentTween?.scrollTrigger?.kill()
       contentTween?.kill()
     }
-  }, [segment, pinDistance, scaleStart, scaleEnd, hueStart, hueEnd, flashColor, outro, outroEffect, outroStart])
+  }, [segment, pinDistance, scaleStart, scaleEnd, hueStart, hueEnd, flashColor, intro, introEnd, outro, outroEffect, outroStart, outroDarken])
 
   return (
     <section ref={ref} className={`relative h-screen w-full overflow-hidden ${className}`}>
       <SectionCanvas state={canvasState} />
       <div ref={contentRef} className="relative z-10 h-full w-full">{children}</div>
+      {intro && (
+        <div ref={introRef} className="absolute inset-0 z-30 pointer-events-none">
+          {intro}
+        </div>
+      )}
       {outro && (
         <div ref={outroRef} className="absolute inset-0 z-20 pointer-events-none">
           {outro}
@@ -135,7 +164,7 @@ export function BreakSection({ effect, freezeSegment, freezeProgress, children }
     if (!el) return
     const st = ScrollTrigger.create({
       trigger: el, start: 'top top', end: '+=140%',
-      pin: true, pinSpacing: true, scrub: 0.6,
+      pin: true, pinSpacing: true, scrub: 0.3,
       onUpdate: (self) => {
         if (!self.isActive) return
         const p = self.progress
@@ -199,7 +228,7 @@ export function WipeSection({ fromSegment, fromProgress, toSegment, toProgress, 
     if (!el) return
     const st = ScrollTrigger.create({
       trigger: el, start: 'top top', end: '+=180%',
-      pin: true, pinSpacing: true, scrub: 0.6,
+      pin: true, pinSpacing: true, scrub: 0.3,
       onUpdate: (self) => {
         if (!self.isActive) return
         const p = self.progress
@@ -263,7 +292,7 @@ export function EditorialSection({
     if (!el) return
     const st = ScrollTrigger.create({
       trigger: el, start: 'top top', end: pinDistance,
-      pin: true, pinSpacing: true, scrub: 0.6,
+      pin: true, pinSpacing: true, scrub: 0.3,
       onUpdate: (self) => {
         if (!self.isActive) return
         setCanvasState({
