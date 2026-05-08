@@ -1,0 +1,261 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { gsap } from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import SectionCanvas, { type SectionCanvasState } from './SectionCanvas'
+import type { SegmentId } from '../lib/segments'
+
+gsap.registerPlugin(ScrollTrigger)
+
+type FrameSectionProps = {
+  segment: SegmentId
+  pinDistance?: string
+  children?: ReactNode
+  scaleStart?: number
+  scaleEnd?: number
+  hueStart?: number
+  hueEnd?: number
+  className?: string
+  flashColor?: string
+}
+
+export function FrameSection({
+  segment, pinDistance = '+=300%', children,
+  scaleStart = 1, scaleEnd = 1, hueStart = 0, hueEnd = 0,
+  className = '', flashColor,
+}: FrameSectionProps) {
+  const ref = useRef<HTMLDivElement>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
+  const [canvasState, setCanvasState] = useState<SectionCanvasState>({
+    segment, progress: 0, scale: scaleStart, hueShift: hueStart,
+    darken: 0, glitchAmount: 0, multiplyOpacity: 0,
+    flashColor, flashAmount: 0,
+  })
+
+  useEffect(() => {
+    const el = ref.current
+    const content = contentRef.current
+    if (!el) return
+    const pin = ScrollTrigger.create({
+      trigger: el, start: 'top top', end: pinDistance,
+      pin: true, pinSpacing: true, scrub: 0.6,
+      onUpdate: (self) => {
+        if (!self.isActive) return
+        const p = self.progress
+        // flash punches at start (0..0.05) and end (0.95..1)
+        let flash = 0
+        if (p < 0.06) flash = (1 - p / 0.06) * 0.5
+        else if (p > 0.94) flash = ((p - 0.94) / 0.06) * 0.4
+        setCanvasState({
+          segment,
+          progress: p,
+          scale: scaleStart + (scaleEnd - scaleStart) * p,
+          hueShift: hueStart + (hueEnd - hueStart) * p,
+          darken: 0, glitchAmount: 0, multiplyOpacity: 0,
+          flashColor, flashAmount: flash,
+        })
+      },
+    })
+    let contentTween: gsap.core.Tween | null = null
+    if (content) {
+      gsap.set(content, { opacity: 0, y: 60 })
+      contentTween = gsap.to(content, {
+        opacity: 1, y: 0, duration: 1.1, ease: 'power2.out',
+        scrollTrigger: { trigger: el, start: 'top 75%', toggleActions: 'play none none reverse' },
+      })
+    }
+    return () => {
+      pin.kill()
+      contentTween?.scrollTrigger?.kill()
+      contentTween?.kill()
+    }
+  }, [segment, pinDistance, scaleStart, scaleEnd, hueStart, hueEnd, flashColor])
+
+  return (
+    <section ref={ref} className={`relative h-screen w-full overflow-hidden ${className}`}>
+      <SectionCanvas state={canvasState} />
+      <div ref={contentRef} className="relative z-10 h-full w-full">{children}</div>
+    </section>
+  )
+}
+
+type BreakSectionProps = {
+  effect: 'glitch' | 'multiply'
+  freezeSegment: SegmentId
+  freezeProgress: number
+  children?: ReactNode
+}
+
+export function BreakSection({ effect, freezeSegment, freezeProgress, children }: BreakSectionProps) {
+  const ref = useRef<HTMLDivElement>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
+  const [canvasState, setCanvasState] = useState<SectionCanvasState>({
+    segment: freezeSegment, progress: freezeProgress, scale: 1, hueShift: 0,
+    darken: 0, glitchAmount: 0, multiplyOpacity: 0,
+  })
+
+  useEffect(() => {
+    const el = ref.current
+    const content = contentRef.current
+    if (!el) return
+    const st = ScrollTrigger.create({
+      trigger: el, start: 'top top', end: '+=140%',
+      pin: true, pinSpacing: true, scrub: 0.6,
+      onUpdate: (self) => {
+        if (!self.isActive) return
+        const p = self.progress
+        const wave = Math.sin(p * Math.PI)
+        setCanvasState({
+          segment: freezeSegment,
+          progress: freezeProgress,
+          scale: effect === 'glitch' ? 1 + wave * 0.08 : 1,
+          hueShift: 0, darken: 0,
+          glitchAmount: effect === 'glitch' ? wave : 0,
+          multiplyOpacity: effect === 'multiply' ? wave : 0,
+        })
+      },
+    })
+    let contentTween: gsap.core.Tween | null = null
+    if (content) {
+      gsap.set(content, { opacity: 0, y: 40 })
+      contentTween = gsap.to(content, {
+        opacity: 1, y: 0, duration: 0.9, ease: 'power2.out',
+        scrollTrigger: { trigger: el, start: 'top 75%', toggleActions: 'play none none reverse' },
+      })
+    }
+    return () => {
+      st.kill()
+      contentTween?.scrollTrigger?.kill()
+      contentTween?.kill()
+    }
+  }, [effect, freezeSegment, freezeProgress])
+
+  return (
+    <section ref={ref} className="relative h-screen w-full overflow-hidden">
+      <SectionCanvas state={canvasState} />
+      <div ref={contentRef} className="relative z-10 h-full w-full">{children}</div>
+      {effect === 'glitch' && <div className="scanlines absolute inset-0 z-20 pointer-events-none" />}
+      <div className="noise" />
+    </section>
+  )
+}
+
+type WipeSectionProps = {
+  fromSegment: SegmentId
+  fromProgress: number
+  toSegment: SegmentId
+  toProgress: number
+  children?: ReactNode
+}
+
+export function WipeSection({ fromSegment, fromProgress, toSegment, toProgress, children }: WipeSectionProps) {
+  const ref = useRef<HTMLDivElement>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
+  const [canvasState, setCanvasState] = useState<SectionCanvasState>({
+    segment: fromSegment, progress: fromProgress,
+    secondarySegment: toSegment, secondaryProgress: toProgress,
+    blend: 0, scale: 1, hueShift: 0, darken: 0,
+    glitchAmount: 0, multiplyOpacity: 0, wipeRing: 0,
+  })
+
+  useEffect(() => {
+    const el = ref.current
+    const content = contentRef.current
+    if (!el) return
+    const st = ScrollTrigger.create({
+      trigger: el, start: 'top top', end: '+=180%',
+      pin: true, pinSpacing: true, scrub: 0.6,
+      onUpdate: (self) => {
+        if (!self.isActive) return
+        const p = self.progress
+        const wave = Math.sin(p * Math.PI)
+        setCanvasState({
+          segment: fromSegment, progress: fromProgress,
+          secondarySegment: toSegment, secondaryProgress: toProgress,
+          blend: p, wipeRing: p,
+          scale: 1 + wave * 0.06,
+          hueShift: 0, darken: 0,
+          glitchAmount: 0, multiplyOpacity: 0,
+        })
+      },
+    })
+    let contentTween: gsap.core.Tween | null = null
+    if (content) {
+      gsap.set(content, { opacity: 0, y: 40 })
+      contentTween = gsap.to(content, {
+        opacity: 1, y: 0, duration: 0.9, ease: 'power2.out',
+        scrollTrigger: { trigger: el, start: 'top 75%', toggleActions: 'play none none reverse' },
+      })
+    }
+    return () => {
+      st.kill()
+      contentTween?.scrollTrigger?.kill()
+      contentTween?.kill()
+    }
+  }, [fromSegment, fromProgress, toSegment, toProgress])
+
+  return (
+    <section ref={ref} className="relative h-screen w-full overflow-hidden">
+      <SectionCanvas state={canvasState} />
+      <div ref={contentRef} className="relative z-10 h-full w-full">{children}</div>
+      <div className="noise" />
+    </section>
+  )
+}
+
+type EditorialSectionProps = {
+  freezeSegment: SegmentId
+  freezeProgress: number
+  darken?: number
+  pinDistance?: string
+  children?: ReactNode
+}
+
+export function EditorialSection({
+  freezeSegment, freezeProgress, darken = 0.78, pinDistance = '+=180%', children,
+}: EditorialSectionProps) {
+  const ref = useRef<HTMLDivElement>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
+  const [canvasState, setCanvasState] = useState<SectionCanvasState>({
+    segment: freezeSegment, progress: freezeProgress,
+    scale: 1.04, hueShift: 0, darken,
+    glitchAmount: 0, multiplyOpacity: 0,
+  })
+
+  useEffect(() => {
+    const el = ref.current
+    const content = contentRef.current
+    if (!el) return
+    const st = ScrollTrigger.create({
+      trigger: el, start: 'top top', end: pinDistance,
+      pin: true, pinSpacing: true, scrub: 0.6,
+      onUpdate: (self) => {
+        if (!self.isActive) return
+        setCanvasState({
+          segment: freezeSegment, progress: freezeProgress,
+          scale: 1.04, hueShift: 0, darken,
+          glitchAmount: 0, multiplyOpacity: 0,
+        })
+      },
+    })
+    let contentTween: gsap.core.Tween | null = null
+    if (content) {
+      gsap.set(content, { opacity: 0, y: 60 })
+      contentTween = gsap.to(content, {
+        opacity: 1, y: 0, duration: 1.2, ease: 'power2.out',
+        scrollTrigger: { trigger: el, start: 'top 70%', toggleActions: 'play none none reverse' },
+      })
+    }
+    return () => {
+      st.kill()
+      contentTween?.scrollTrigger?.kill()
+      contentTween?.kill()
+    }
+  }, [freezeSegment, freezeProgress, darken, pinDistance])
+
+  return (
+    <section ref={ref} className="relative h-screen w-full overflow-hidden">
+      <SectionCanvas state={canvasState} />
+      <div ref={contentRef} className="relative z-10 h-full w-full">{children}</div>
+    </section>
+  )
+}
