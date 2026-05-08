@@ -10,6 +10,9 @@ type FrameSectionProps = {
   segment: SegmentId
   pinDistance?: string
   children?: ReactNode
+  outro?: ReactNode
+  outroEffect?: 'glitch'
+  outroStart?: number // pin progress where outro phase begins (default 0.7)
   scaleStart?: number
   scaleEnd?: number
   hueStart?: number
@@ -20,11 +23,13 @@ type FrameSectionProps = {
 
 export function FrameSection({
   segment, pinDistance = '+=300%', children,
+  outro, outroEffect, outroStart = 0.7,
   scaleStart = 1, scaleEnd = 1, hueStart = 0, hueEnd = 0,
   className = '', flashColor,
 }: FrameSectionProps) {
   const ref = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
+  const outroRef = useRef<HTMLDivElement>(null)
   const [canvasState, setCanvasState] = useState<SectionCanvasState>({
     segment, progress: 0, scale: scaleStart, hueShift: hueStart,
     darken: 0, glitchAmount: 0, multiplyOpacity: 0,
@@ -34,23 +39,45 @@ export function FrameSection({
   useEffect(() => {
     const el = ref.current
     const content = contentRef.current
+    const outroEl = outroRef.current
     if (!el) return
+    const hasOutro = !!outro
     const pin = ScrollTrigger.create({
       trigger: el, start: 'top top', end: pinDistance,
       pin: true, pinSpacing: true, scrub: 0.6,
       onUpdate: (self) => {
         if (!self.isActive) return
         const p = self.progress
-        // flash punches at start (0..0.05) and end (0.95..1)
+        // Map progress: video scrubs 0..1 across [0..outroStart], holds at 1 during outro
+        const videoP = hasOutro ? Math.min(1, p / outroStart) : p
+        // Flash punches at start and end
         let flash = 0
         if (p < 0.06) flash = (1 - p / 0.06) * 0.5
         else if (p > 0.94) flash = ((p - 0.94) / 0.06) * 0.4
+        // Outro phase: glitch ramp + content swap
+        let glitch = 0
+        let mainOpacity = 1
+        let outroOpacity = 0
+        if (hasOutro && p > outroStart) {
+          const op = (p - outroStart) / (1 - outroStart) // 0..1 inside outro
+          // crossfade content (faster than glitch ramp)
+          mainOpacity = Math.max(0, 1 - op * 1.4)
+          outroOpacity = Math.min(1, Math.max(0, (op - 0.15) * 1.5))
+          if (outroEffect === 'glitch') {
+            // ramp 0..0.4 then sustained pulse around 0.5..0.7
+            glitch = op < 0.5
+              ? op * 1.2
+              : 0.55 + Math.sin(op * Math.PI * 6) * 0.18
+          }
+        }
+        if (content) content.style.opacity = String(mainOpacity)
+        if (outroEl) outroEl.style.opacity = String(outroOpacity)
         setCanvasState({
           segment,
-          progress: p,
-          scale: scaleStart + (scaleEnd - scaleStart) * p,
-          hueShift: hueStart + (hueEnd - hueStart) * p,
-          darken: 0, glitchAmount: 0, multiplyOpacity: 0,
+          progress: videoP,
+          scale: scaleStart + (scaleEnd - scaleStart) * videoP,
+          hueShift: hueStart + (hueEnd - hueStart) * videoP,
+          darken: 0, glitchAmount: glitch, multiplyOpacity: 0,
           flashColor, flashAmount: flash,
         })
       },
@@ -63,17 +90,24 @@ export function FrameSection({
         scrollTrigger: { trigger: el, start: 'top 75%', toggleActions: 'play none none reverse' },
       })
     }
+    if (outroEl) gsap.set(outroEl, { opacity: 0 })
     return () => {
       pin.kill()
       contentTween?.scrollTrigger?.kill()
       contentTween?.kill()
     }
-  }, [segment, pinDistance, scaleStart, scaleEnd, hueStart, hueEnd, flashColor])
+  }, [segment, pinDistance, scaleStart, scaleEnd, hueStart, hueEnd, flashColor, outro, outroEffect, outroStart])
 
   return (
     <section ref={ref} className={`relative h-screen w-full overflow-hidden ${className}`}>
       <SectionCanvas state={canvasState} />
       <div ref={contentRef} className="relative z-10 h-full w-full">{children}</div>
+      {outro && (
+        <div ref={outroRef} className="absolute inset-0 z-20 pointer-events-none">
+          {outro}
+          {outroEffect === 'glitch' && <div className="scanlines absolute inset-0 z-20 pointer-events-none" />}
+        </div>
+      )}
     </section>
   )
 }

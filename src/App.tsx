@@ -66,8 +66,35 @@ export default function App() {
           accent="text-amber"
         />
 
-        {/* HERO — Segment A */}
-        <FrameSection segment="a" pinDistance="+=320%" scaleStart={1.1} scaleEnd={1} flashColor="rgba(214,141,58,0.6)">
+        {/* HERO — Segment A — with inline glitch outro (interference text overlays same canvas) */}
+        <FrameSection
+          segment="a"
+          pinDistance="+=480%"
+          scaleStart={1.1}
+          scaleEnd={1}
+          flashColor="rgba(214,141,58,0.6)"
+          outroEffect="glitch"
+          outroStart={0.62}
+          outro={
+            <>
+              <Scrim direction="center" opacity={0.85} />
+              <ChapterMeta chapter="01.5 · rupture" label="signal break" id="hlx-002" />
+              <div className="absolute inset-0 flex items-center justify-center px-6 text-center">
+                <div>
+                  <div className="text-mono text-[11px] tracking-[0.4em] uppercase text-bone/75 mb-8">
+                    · signal interruption
+                  </div>
+                  <h2 className="text-display text-[12vw] md:text-[8vw] leading-[0.9] font-light glitch-rgb">
+                    interference
+                  </h2>
+                  <p className="text-bone/85 text-sm md:text-base mt-6 max-w-md mx-auto font-light">
+                    The frame breaks. The sequence persists.
+                  </p>
+                </div>
+              </div>
+            </>
+          }
+        >
           <TransitionEdges topHeight={0} bottomHeight={180} />
           <Scrim direction="bl" />
           <Scrim direction="bottom" opacity={0.6} />
@@ -90,26 +117,6 @@ export default function App() {
             <ScrollHint />
           </div>
         </FrameSection>
-
-        {/* GLITCH BREAK — A frozen */}
-        <BreakSection effect="glitch" freezeSegment="a" freezeProgress={0.95}>
-          <TransitionEdges topHeight={180} bottomHeight={180} />
-          <Scrim direction="center" opacity={0.85} />
-          <ChapterMeta chapter="01.5 · rupture" label="signal break" id="hlx-002" />
-          <div className="absolute inset-0 flex items-center justify-center px-6 text-center z-10">
-            <div>
-              <div className="text-mono text-[11px] tracking-[0.4em] uppercase text-bone/75 mb-8">
-                · signal interruption
-              </div>
-              <h2 className="text-display text-[12vw] md:text-[8vw] leading-[0.9] font-light glitch-rgb">
-                interference
-              </h2>
-              <p className="text-bone/85 text-sm md:text-base mt-6 max-w-md mx-auto font-light">
-                The frame breaks. The sequence persists.
-              </p>
-            </div>
-          </div>
-        </BreakSection>
 
         {/* CHAPTER 02 — FORM */}
         <ChapterCard
