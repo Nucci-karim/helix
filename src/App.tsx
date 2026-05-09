@@ -62,7 +62,6 @@ export default function App() {
           pinDistance="+=720%"
           scaleStart={1.1}
           scaleEnd={1}
-          flashColor="rgba(214,141,58,0.6)"
           wipeIn={false}
           intro={<HeroIntro />}
           introEnd={0.5}
@@ -117,7 +116,6 @@ export default function App() {
           pinDistance="+=680%"
           scaleStart={1}
           scaleEnd={1.1}
-          flashColor="rgba(232,224,212,0.4)"
           wipeStyle="rightToLeft"
           intro={<ChapterIntro number="02" word="FORM" accent="text-bone" position="right" />}
           outroEffect="multiply"
@@ -184,7 +182,6 @@ export default function App() {
           scaleEnd={1.18}
           hueStart={0}
           hueEnd={-15}
-          flashColor="rgba(255,122,69,0.6)"
           wipeStyle="scaleBlur"
           intro={<ChapterIntro number="03" word="RELEASE" accent="text-ember" position="left" />}
           outroEffect="darken"
@@ -238,7 +235,6 @@ export default function App() {
           pinDistance="+=680%"
           scaleStart={1.12}
           scaleEnd={1}
-          flashColor="rgba(126,232,255,0.5)"
           wipeStyle="irisVertical"
           intro={<ChapterIntro number="04" word="RESOLVE" accent="text-cyan" position="right" />}
           outroEffect="darken"
