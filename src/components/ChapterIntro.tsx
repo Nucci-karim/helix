@@ -47,18 +47,18 @@ export default function ChapterIntro({
       scrollTrigger: {
         trigger: section,
         start: 'top top',
-        end: '+=180%', // SLOW: 1.8 viewports of scroll for the slide-in
-        scrub: 0.8,
+        end: '+=260%', // VERY SLOW: 2.6 viewports of scroll for the slide-in
+        scrub: 1.4,
       },
     })
 
     // Sequence with generous spacing — each beat lands separately
-    tl.to(labelEl, { x: 0, opacity: 1, duration: 0.5, ease: 'power2.out' }, 0)
-      .to(numEl, { x: 0, opacity: 1, scale: 1, duration: 1.6, ease: 'expo.out' }, 0.2)
-      .to(lineEl, { scaleX: 1, duration: 1.0, ease: 'power2.inOut' }, 1.0)
-      .to(wordEl, { x: 0, opacity: 1, duration: 1.6, ease: 'expo.out' }, 1.4)
+    tl.to(labelEl, { x: 0, opacity: 1, duration: 0.7, ease: 'power2.out' }, 0)
+      .to(numEl, { x: 0, opacity: 1, scale: 1, duration: 2.2, ease: 'expo.out' }, 0.3)
+      .to(lineEl, { scaleX: 1, duration: 1.4, ease: 'power2.inOut' }, 1.4)
+      .to(wordEl, { x: 0, opacity: 1, duration: 2.2, ease: 'expo.out' }, 2.0)
       // Held breath: number drifts subtle scale for cinematic feel
-      .to(numEl, { scale: 0.985, duration: 0.9, ease: 'sine.inOut' }, 2.6)
+      .to(numEl, { scale: 0.985, duration: 1.4, ease: 'sine.inOut' }, 3.8)
 
     return () => {
       tl.scrollTrigger?.kill()

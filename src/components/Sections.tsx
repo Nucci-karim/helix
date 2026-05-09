@@ -22,16 +22,18 @@ type FrameSectionProps = {
   hueEnd?: number
   className?: string
   flashColor?: string
-  wipeIn?: boolean // right-to-left clip-path reveal on entry (default true)
+  wipeIn?: boolean // wipe-in transition on entry (default true)
+  wipeStyle?: 'rightToLeft' | 'irisVertical' | 'scaleBlur' | 'bottomToTop' | 'leftToRight'
 }
 
 export function FrameSection({
   segment, pinDistance = '+=300%', children,
-  intro, introEnd = 0.32,
+  intro, introEnd = 0.45,
   outro, outroEffect, outroStart = 0.7, outroDarken = 0,
   scaleStart = 1, scaleEnd = 1, hueStart = 0, hueEnd = 0,
   className = '', flashColor,
   wipeIn = true,
+  wipeStyle = 'rightToLeft',
 }: FrameSectionProps) {
   const ref = useRef<HTMLDivElement>(null)
   const introRef = useRef<HTMLDivElement>(null)
@@ -122,21 +124,63 @@ export function FrameSection({
     if (outroEl) gsap.set(outroEl, { opacity: 0 })
     if (introEl) gsap.set(introEl, { opacity: hasIntro ? 1 : 0 })
 
-    // Cinematic right-to-left wipe-in as the section enters viewport
+    // Cinematic wipe-in as the section enters viewport
     let wipeTrigger: ScrollTrigger | null = null
     if (wipeIn) {
-      el.style.clipPath = 'inset(0 0 0 100%)'
-      el.style.willChange = 'clip-path'
+      const applyWipe = (p: number) => {
+        const eased = 1 - Math.pow(1 - p, 2.4)
+        const r = (1 - eased) * 100 // remaining inset percent
+        switch (wipeStyle) {
+          case 'rightToLeft':
+            // visible from right edge expanding leftward
+            el.style.clipPath = `inset(0 0 0 ${r}%)`
+            el.style.transform = ''
+            el.style.filter = ''
+            el.style.opacity = '1'
+            break
+          case 'leftToRight':
+            // visible from left edge expanding rightward
+            el.style.clipPath = `inset(0 ${r}% 0 0)`
+            el.style.transform = ''
+            el.style.filter = ''
+            el.style.opacity = '1'
+            break
+          case 'bottomToTop':
+            // visible from bottom edge expanding up
+            el.style.clipPath = `inset(${r}% 0 0 0)`
+            el.style.transform = ''
+            el.style.filter = ''
+            el.style.opacity = '1'
+            break
+          case 'irisVertical': {
+            // letterbox iris opening from horizontal center line outward
+            const half = (1 - eased) * 50
+            el.style.clipPath = `inset(${half}% 0 ${half}% 0)`
+            el.style.transform = ''
+            el.style.filter = ''
+            el.style.opacity = '1'
+            break
+          }
+          case 'scaleBlur': {
+            // cinematic focus pull: scaled up + blurred → settles in
+            const scale = 1.18 - eased * 0.18
+            const blur = (1 - eased) * 16
+            el.style.clipPath = ''
+            el.style.transform = `scale(${scale})`
+            el.style.filter = `blur(${blur}px)`
+            el.style.opacity = String(0.25 + eased * 0.75)
+            break
+          }
+        }
+      }
+      el.style.willChange = wipeStyle === 'scaleBlur' ? 'transform, filter, opacity' : 'clip-path'
+      applyWipe(0)
       wipeTrigger = ScrollTrigger.create({
         trigger: el,
         start: 'top bottom',
         end: 'top top',
-        scrub: 1.0,
-        onUpdate: (self) => {
-          // Ease the wipe toward the end so the reveal feels weighted
-          const eased = 1 - Math.pow(1 - self.progress, 2.2)
-          el.style.clipPath = `inset(0 0 0 ${(1 - eased) * 100}%)`
-        },
+        scrub: 1.6,
+        onUpdate: (self) => applyWipe(self.progress),
       })
     }
 
@@ -146,7 +190,7 @@ export function FrameSection({
       contentTween?.scrollTrigger?.kill()
       contentTween?.kill()
     }
-  }, [segment, pinDistance, scaleStart, scaleEnd, hueStart, hueEnd, flashColor, intro, introEnd, outro, outroEffect, outroStart, outroDarken, wipeIn])
+  }, [segment, pinDistance, scaleStart, scaleEnd, hueStart, hueEnd, flashColor, intro, introEnd, outro, outroEffect, outroStart, outroDarken, wipeIn, wipeStyle])
 
   return (
     <section ref={ref} className={`relative h-screen w-full overflow-hidden ${className}`}>
