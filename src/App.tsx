@@ -7,6 +7,7 @@ import { TopBar, ScrollHint, ChapterMeta, CaptionTicker, ScrollRail } from './co
 import { FrameSection } from './components/Sections'
 import { Scrim, Letterbox } from './components/Scrims'
 import ChapterIntro from './components/ChapterIntro'
+import HeroIntro from './components/HeroIntro'
 import { FramesProvider } from './lib/frames-context'
 import { preloadAllFrames, type FrameStore } from './lib/preload'
 
@@ -58,14 +59,15 @@ export default function App() {
             intro: chapter title · main: hero copy · outro: glitch + interference */}
         <FrameSection
           segment="a"
-          pinDistance="+=560%"
+          pinDistance="+=720%"
           scaleStart={1.1}
           scaleEnd={1}
           flashColor="rgba(214,141,58,0.6)"
           wipeIn={false}
-          intro={<ChapterIntro number="01" word="ORIGIN" accent="text-amber" position="left" />}
+          intro={<HeroIntro />}
+          introEnd={0.5}
           outroEffect="glitch"
-          outroStart={0.66}
+          outroStart={0.72}
           outro={
             <>
               <Scrim direction="center" opacity={0.85} />
