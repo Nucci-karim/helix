@@ -5,7 +5,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Loader from './components/Loader'
 import { TopBar, ScrollHint, ChapterMeta, CaptionTicker, ScrollRail } from './components/Chrome'
 import { FrameSection } from './components/Sections'
-import { Scrim, Letterbox, TransitionEdges } from './components/Scrims'
+import { Scrim, Letterbox } from './components/Scrims'
 import ChapterIntro from './components/ChapterIntro'
 import { FramesProvider } from './lib/frames-context'
 import { preloadAllFrames, type FrameStore } from './lib/preload'
@@ -62,6 +62,7 @@ export default function App() {
           scaleStart={1.1}
           scaleEnd={1}
           flashColor="rgba(214,141,58,0.6)"
+          wipeIn={false}
           intro={<ChapterIntro number="01" word="ORIGIN" accent="text-amber" position="left" />}
           outroEffect="glitch"
           outroStart={0.66}
@@ -85,7 +86,6 @@ export default function App() {
             </>
           }
         >
-          <TransitionEdges topHeight={0} bottomHeight={180} />
           <Scrim direction="bl" />
           <Scrim direction="bottom" opacity={0.6} />
           <Letterbox />
@@ -141,7 +141,6 @@ export default function App() {
             </>
           }
         >
-          <TransitionEdges topHeight={180} bottomHeight={180} />
           <Scrim direction="left" />
           <Scrim direction="right" />
           <Letterbox />
@@ -211,7 +210,6 @@ export default function App() {
             </>
           }
         >
-          <TransitionEdges topHeight={180} bottomHeight={180} />
           <Scrim direction="center" opacity={0.4} />
           <ChapterMeta chapter="03 · release" label="seq · C" id="hlx-005" />
           <div className="absolute inset-0 flex items-center justify-center px-6 z-10">
@@ -279,7 +277,6 @@ export default function App() {
             </>
           }
         >
-          <TransitionEdges topHeight={180} bottomHeight={0} />
           <Scrim direction="bl" />
           <Scrim direction="bottom" opacity={0.7} />
           <Letterbox />

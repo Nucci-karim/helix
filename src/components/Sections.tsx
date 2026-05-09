@@ -22,6 +22,7 @@ type FrameSectionProps = {
   hueEnd?: number
   className?: string
   flashColor?: string
+  wipeIn?: boolean // right-to-left clip-path reveal on entry (default true)
 }
 
 export function FrameSection({
@@ -30,6 +31,7 @@ export function FrameSection({
   outro, outroEffect, outroStart = 0.7, outroDarken = 0,
   scaleStart = 1, scaleEnd = 1, hueStart = 0, hueEnd = 0,
   className = '', flashColor,
+  wipeIn = true,
 }: FrameSectionProps) {
   const ref = useRef<HTMLDivElement>(null)
   const introRef = useRef<HTMLDivElement>(null)
@@ -55,13 +57,9 @@ export function FrameSection({
       onUpdate: (self) => {
         if (!self.isActive) return
         const p = self.progress
-        // Map progress: video scrubs 0..1 across [introEnd..outroStart], holds at edges
-        const phaseLen = (hasOutro ? outroStart : 1) - (hasIntro ? introEnd : 0)
-        const phaseStart = hasIntro ? introEnd : 0
-        let videoP: number
-        if (p < phaseStart) videoP = 0
-        else if (p > phaseStart + phaseLen) videoP = 1
-        else videoP = (p - phaseStart) / phaseLen
+        // Video scrubs across the ENTIRE pin (no freeze at intro/outro).
+        // Intro and outro overlays animate on top while video keeps moving.
+        const videoP = p
         // Flash punches at start and end
         let flash = 0
         if (p < 0.06) flash = (1 - p / 0.06) * 0.5
@@ -123,12 +121,32 @@ export function FrameSection({
     }
     if (outroEl) gsap.set(outroEl, { opacity: 0 })
     if (introEl) gsap.set(introEl, { opacity: hasIntro ? 1 : 0 })
+
+    // Cinematic right-to-left wipe-in as the section enters viewport
+    let wipeTrigger: ScrollTrigger | null = null
+    if (wipeIn) {
+      el.style.clipPath = 'inset(0 0 0 100%)'
+      el.style.willChange = 'clip-path'
+      wipeTrigger = ScrollTrigger.create({
+        trigger: el,
+        start: 'top bottom',
+        end: 'top top',
+        scrub: 1.0,
+        onUpdate: (self) => {
+          // Ease the wipe toward the end so the reveal feels weighted
+          const eased = 1 - Math.pow(1 - self.progress, 2.2)
+          el.style.clipPath = `inset(0 0 0 ${(1 - eased) * 100}%)`
+        },
+      })
+    }
+
     return () => {
       pin.kill()
+      wipeTrigger?.kill()
       contentTween?.scrollTrigger?.kill()
       contentTween?.kill()
     }
-  }, [segment, pinDistance, scaleStart, scaleEnd, hueStart, hueEnd, flashColor, intro, introEnd, outro, outroEffect, outroStart, outroDarken])
+  }, [segment, pinDistance, scaleStart, scaleEnd, hueStart, hueEnd, flashColor, intro, introEnd, outro, outroEffect, outroStart, outroDarken, wipeIn])
 
   return (
     <section ref={ref} className={`relative h-screen w-full overflow-hidden ${className}`}>
