@@ -9,6 +9,7 @@ gsap.registerPlugin(ScrollTrigger)
 type FrameSectionProps = {
   segment: SegmentId
   pinDistance?: string
+  id?: string
   children?: ReactNode
   intro?: ReactNode
   introEnd?: number // pin progress where intro phase ends (default 0.32)
@@ -37,7 +38,7 @@ type FrameSectionProps = {
 }
 
 export function FrameSection({
-  segment, pinDistance = '+=300%', children,
+  segment, pinDistance = '+=300%', id, children,
   intro, introEnd = 0.45, introDarken = 0,
   outro, outroEffect, outroStart = 0.7, outroDarken = 0,
   scaleStart = 1, scaleEnd = 1, hueStart = 0, hueEnd = 0,
@@ -235,6 +236,7 @@ export function FrameSection({
   return (
     <section
       ref={ref}
+      id={id}
       className={`relative h-screen w-full overflow-hidden bg-ink ${className}`}
     >
       {/* Inner wrapper carries the wipe transform — the section's bg-ink is

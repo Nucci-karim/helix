@@ -8,6 +8,7 @@ import { FrameSection } from './components/Sections'
 import { Scrim } from './components/Scrims'
 import ChapterIntro from './components/ChapterIntro'
 import HeroIntro from './components/HeroIntro'
+import ChapterBridge from './components/ChapterBridge'
 import { FramesProvider } from './lib/frames-context'
 import { preloadAllFrames, type FrameStore } from './lib/preload'
 
@@ -58,6 +59,7 @@ export default function App() {
         {/* CHAPTER 01 — ORIGIN
             intro: chapter title · main: hero copy · outro: glitch + interference */}
         <FrameSection
+          id="chapter-01"
           segment="a"
           pinDistance="+=720%"
           scaleStart={1.1}
@@ -111,11 +113,12 @@ export default function App() {
         {/* CHAPTER 02 — FORM
             intro: chapter title · main: form copy · outro: multiply echo + four takes */}
         <FrameSection
+          id="chapter-02"
           segment="b"
           pinDistance="+=680%"
           scaleStart={1}
           scaleEnd={1.1}
-          wipeStyle="slideFromRight"
+          wipeIn={false}
           intro={<ChapterIntro number="02" word="FORM" accent="text-bone" position="right" />}
           outroEffect="multiply"
           outroStart={0.7}
@@ -174,13 +177,14 @@ export default function App() {
         {/* CHAPTER 03 — RELEASE
             intro: chapter title · main: ignite copy · outro: editorial reflect (heavy darken + quote) */}
         <FrameSection
+          id="chapter-03"
           segment="c"
           pinDistance="+=680%"
           scaleStart={1}
           scaleEnd={1.18}
           hueStart={0}
           hueEnd={-15}
-          wipeStyle="scaleBlur"
+          wipeIn={false}
           introDarken={0.82}
           intro={<ChapterIntro number="03" word="RELEASE" accent="text-ember" position="left" />}
           outroEffect="darken"
@@ -230,11 +234,12 @@ export default function App() {
         {/* CHAPTER 04 — RESOLVE
             intro: chapter title · main: signal measured · outro: CTA */}
         <FrameSection
+          id="chapter-04"
           segment="d"
           pinDistance="+=680%"
           scaleStart={1.12}
           scaleEnd={1}
-          wipeStyle="slideFromLeft"
+          wipeIn={false}
           intro={<ChapterIntro number="04" word="RESOLVE" accent="text-cyan" position="right" />}
           outroEffect="darken"
           outroDarken={0.86}
@@ -297,6 +302,11 @@ export default function App() {
           </div>
         </FrameSection>
       </main>
+      {/* Cinematic split-panel bridges between chapters — theatrical curtains
+          that close, reveal the next chapter title, then retract. */}
+      <ChapterBridge triggerSelector="#chapter-02" number="02" word="FORM" accent="text-bone" />
+      <ChapterBridge triggerSelector="#chapter-03" number="03" word="RELEASE" accent="text-ember" />
+      <ChapterBridge triggerSelector="#chapter-04" number="04" word="RESOLVE" accent="text-cyan" />
       <CaptionTicker items={TICKER_ITEMS} />
     </FramesProvider>
   )
