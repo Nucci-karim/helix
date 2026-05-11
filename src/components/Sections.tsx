@@ -23,7 +23,16 @@ type FrameSectionProps = {
   className?: string
   flashColor?: string
   wipeIn?: boolean // wipe-in transition on entry (default true)
-  wipeStyle?: 'rightToLeft' | 'irisVertical' | 'scaleBlur' | 'bottomToTop' | 'leftToRight'
+  wipeStyle?:
+    | 'slideFromRight'
+    | 'slideFromLeft'
+    | 'slideFromTop'
+    | 'slideFromBottom'
+    | 'scaleBlur'
+    | 'rightToLeft'    // legacy clip-path variants kept for variety
+    | 'leftToRight'
+    | 'bottomToTop'
+    | 'irisVertical'
 }
 
 export function FrameSection({
@@ -33,9 +42,10 @@ export function FrameSection({
   scaleStart = 1, scaleEnd = 1, hueStart = 0, hueEnd = 0,
   className = '', flashColor,
   wipeIn = true,
-  wipeStyle = 'rightToLeft',
+  wipeStyle = 'slideFromRight',
 }: FrameSectionProps) {
   const ref = useRef<HTMLDivElement>(null)
+  const innerRef = useRef<HTMLDivElement>(null)
   const introRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const outroRef = useRef<HTMLDivElement>(null)
@@ -124,62 +134,74 @@ export function FrameSection({
     if (outroEl) gsap.set(outroEl, { opacity: 0 })
     if (introEl) gsap.set(introEl, { opacity: hasIntro ? 1 : 0 })
 
-    // Cinematic wipe-in as the section enters viewport
+    // Cinematic wipe-in as the section enters viewport — applied to inner
+    // wrapper so the section's bg-ink (black) remains visible behind during
+    // the transition.
     let wipeTrigger: ScrollTrigger | null = null
-    if (wipeIn) {
+    const inner = innerRef.current
+    if (wipeIn && inner) {
       const applyWipe = (p: number) => {
-        const eased = 1 - Math.pow(1 - p, 2.4)
-        const r = (1 - eased) * 100 // remaining inset percent
+        // Sinusoidal ease — slow at both edges, fast in the middle.
+        // Feels weighted and deliberate, not front-loaded.
+        const eased = 0.5 - 0.5 * Math.cos(p * Math.PI)
+        const r = (1 - eased) * 100 // remaining offset/inset percent
+        // Reset all transforms first
+        inner.style.clipPath = ''
+        inner.style.transform = ''
+        inner.style.filter = ''
+        inner.style.opacity = '1'
         switch (wipeStyle) {
-          case 'rightToLeft':
-            // visible from right edge expanding leftward
-            el.style.clipPath = `inset(0 0 0 ${r}%)`
-            el.style.transform = ''
-            el.style.filter = ''
-            el.style.opacity = '1'
+          case 'slideFromRight':
+            // Video slides in from the right edge over a black background
+            inner.style.transform = `translate3d(${r}%, 0, 0)`
             break
-          case 'leftToRight':
-            // visible from left edge expanding rightward
-            el.style.clipPath = `inset(0 ${r}% 0 0)`
-            el.style.transform = ''
-            el.style.filter = ''
-            el.style.opacity = '1'
+          case 'slideFromLeft':
+            inner.style.transform = `translate3d(-${r}%, 0, 0)`
             break
-          case 'bottomToTop':
-            // visible from bottom edge expanding up
-            el.style.clipPath = `inset(${r}% 0 0 0)`
-            el.style.transform = ''
-            el.style.filter = ''
-            el.style.opacity = '1'
+          case 'slideFromTop':
+            inner.style.transform = `translate3d(0, -${r}%, 0)`
             break
-          case 'irisVertical': {
-            // letterbox iris opening from horizontal center line outward
-            const half = (1 - eased) * 50
-            el.style.clipPath = `inset(${half}% 0 ${half}% 0)`
-            el.style.transform = ''
-            el.style.filter = ''
-            el.style.opacity = '1'
+          case 'slideFromBottom':
+            inner.style.transform = `translate3d(0, ${r}%, 0)`
             break
-          }
           case 'scaleBlur': {
-            // cinematic focus pull: scaled up + blurred → settles in
+            // Cinematic focus pull: scaled up + blurred → settles in
             const scale = 1.18 - eased * 0.18
             const blur = (1 - eased) * 16
-            el.style.clipPath = ''
-            el.style.transform = `scale(${scale})`
-            el.style.filter = `blur(${blur}px)`
-            el.style.opacity = String(0.25 + eased * 0.75)
+            inner.style.transform = `scale(${scale})`
+            inner.style.filter = `blur(${blur}px)`
+            inner.style.opacity = String(0.25 + eased * 0.75)
+            break
+          }
+          case 'rightToLeft':
+            inner.style.clipPath = `inset(0 0 0 ${r}%)`
+            break
+          case 'leftToRight':
+            inner.style.clipPath = `inset(0 ${r}% 0 0)`
+            break
+          case 'bottomToTop':
+            inner.style.clipPath = `inset(${r}% 0 0 0)`
+            break
+          case 'irisVertical': {
+            const half = (1 - eased) * 50
+            inner.style.clipPath = `inset(${half}% 0 ${half}% 0)`
             break
           }
         }
       }
-      el.style.willChange = wipeStyle === 'scaleBlur' ? 'transform, filter, opacity' : 'clip-path'
+      inner.style.willChange = wipeStyle === 'scaleBlur'
+        ? 'transform, filter, opacity'
+        : wipeStyle.startsWith('slide')
+        ? 'transform'
+        : 'clip-path'
       applyWipe(0)
       wipeTrigger = ScrollTrigger.create({
         trigger: el,
+        // Wipe completes exactly when the pin engages so the slide doesn't
+        // conflict with the pinned section's fixed position.
         start: 'top bottom',
         end: 'top top',
-        scrub: 1.6,
+        scrub: 2.5,
         onUpdate: (self) => applyWipe(self.progress),
       })
     }
@@ -193,20 +215,27 @@ export function FrameSection({
   }, [segment, pinDistance, scaleStart, scaleEnd, hueStart, hueEnd, flashColor, intro, introEnd, outro, outroEffect, outroStart, outroDarken, wipeIn, wipeStyle])
 
   return (
-    <section ref={ref} className={`relative h-screen w-full overflow-hidden ${className}`}>
-      <SectionCanvas state={canvasState} />
-      <div ref={contentRef} className="relative z-10 h-full w-full">{children}</div>
-      {intro && (
-        <div ref={introRef} className="absolute inset-0 z-30 pointer-events-none">
-          {intro}
-        </div>
-      )}
-      {outro && (
-        <div ref={outroRef} className="absolute inset-0 z-20 pointer-events-none">
-          {outro}
-          {outroEffect === 'glitch' && <div className="scanlines absolute inset-0 z-20 pointer-events-none" />}
-        </div>
-      )}
+    <section
+      ref={ref}
+      className={`relative h-screen w-full overflow-hidden bg-ink ${className}`}
+    >
+      {/* Inner wrapper carries the wipe transform — the section's bg-ink is
+          revealed behind during slide-in transitions. */}
+      <div ref={innerRef} className="absolute inset-0 will-change-transform">
+        <SectionCanvas state={canvasState} />
+        <div ref={contentRef} className="relative z-10 h-full w-full">{children}</div>
+        {intro && (
+          <div ref={introRef} className="absolute inset-0 z-30 pointer-events-none">
+            {intro}
+          </div>
+        )}
+        {outro && (
+          <div ref={outroRef} className="absolute inset-0 z-20 pointer-events-none">
+            {outro}
+            {outroEffect === 'glitch' && <div className="scanlines absolute inset-0 z-20 pointer-events-none" />}
+          </div>
+        )}
+      </div>
     </section>
   )
 }

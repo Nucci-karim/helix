@@ -5,7 +5,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Loader from './components/Loader'
 import { TopBar, ScrollHint, ChapterMeta, CaptionTicker, ScrollRail } from './components/Chrome'
 import { FrameSection } from './components/Sections'
-import { Scrim, Letterbox } from './components/Scrims'
+import { Scrim } from './components/Scrims'
 import ChapterIntro from './components/ChapterIntro'
 import HeroIntro from './components/HeroIntro'
 import { FramesProvider } from './lib/frames-context'
@@ -89,7 +89,6 @@ export default function App() {
         >
           <Scrim direction="bl" />
           <Scrim direction="bottom" opacity={0.6} />
-          <Letterbox />
           <ChapterMeta chapter="01 · origin" label="seq · A" id="hlx-001" />
           <div className="absolute inset-0 flex flex-col justify-end p-6 md:p-12 pb-24 z-10">
             <div className="max-w-5xl">
@@ -116,7 +115,7 @@ export default function App() {
           pinDistance="+=680%"
           scaleStart={1}
           scaleEnd={1.1}
-          wipeStyle="rightToLeft"
+          wipeStyle="slideFromRight"
           intro={<ChapterIntro number="02" word="FORM" accent="text-bone" position="right" />}
           outroEffect="multiply"
           outroStart={0.7}
@@ -144,7 +143,6 @@ export default function App() {
         >
           <Scrim direction="left" />
           <Scrim direction="right" />
-          <Letterbox />
           <ChapterMeta chapter="02 · form" label="seq · B" id="hlx-003" />
           <div className="absolute inset-0 grid grid-cols-12 gap-6 px-6 md:px-12 py-24 z-10">
             <div className="col-span-12 md:col-span-5 flex flex-col justify-center">
@@ -235,7 +233,7 @@ export default function App() {
           pinDistance="+=680%"
           scaleStart={1.12}
           scaleEnd={1}
-          wipeStyle="irisVertical"
+          wipeStyle="slideFromLeft"
           intro={<ChapterIntro number="04" word="RESOLVE" accent="text-cyan" position="right" />}
           outroEffect="darken"
           outroDarken={0.86}
@@ -280,7 +278,6 @@ export default function App() {
         >
           <Scrim direction="bl" />
           <Scrim direction="bottom" opacity={0.7} />
-          <Letterbox />
           <ChapterMeta chapter="04 · resolve" label="seq · D" id="hlx-008" />
           <div className="absolute inset-0 flex flex-col justify-end p-6 md:p-12 pb-24 z-10">
             <div className="max-w-5xl">
