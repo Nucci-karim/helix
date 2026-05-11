@@ -11,6 +11,49 @@ type Props = {
   style?: BridgeStyle
 }
 
+// Sub-component for a single drifting particle dot — pure visual texture
+// that floats during the transition, adding cinematic dust.
+function Particle({
+  seed, progress, accent,
+}: { seed: number; progress: MotionValue<number>; accent: string }) {
+  const baseX = (Math.cos(seed * Math.PI * 7.3 + 0.4) * 0.5 + 0.5) * 100
+  const baseY = (Math.sin(seed * Math.PI * 5.7 + 1.1) * 0.5 + 0.5) * 100
+  const driftX = Math.cos(seed * Math.PI * 11) * 8
+  const driftY = Math.sin(seed * Math.PI * 9) * 12
+  const size = 2 + (Math.sin(seed * Math.PI * 13) * 0.5 + 0.5) * 3
+  const phaseShift = (seed % 1) * 0.3
+
+  const x = useTransform(
+    progress,
+    [0.1 + phaseShift, 0.5, 0.9 - phaseShift],
+    [`${baseX}vw`, `${baseX + driftX}vw`, `${baseX + driftX * 2}vw`],
+  )
+  const y = useTransform(
+    progress,
+    [0.1 + phaseShift, 0.5, 0.9 - phaseShift],
+    [`${baseY}vh`, `${baseY + driftY}vh`, `${baseY + driftY * 2}vh`],
+  )
+  const opacity = useTransform(
+    progress,
+    [0.1 + phaseShift, 0.3, 0.7, 0.9 - phaseShift],
+    [0, 0.85, 0.85, 0],
+  )
+
+  return (
+    <motion.div
+      className="absolute rounded-full pointer-events-none"
+      style={{
+        x, y, opacity,
+        width: size, height: size,
+        background: accent,
+        boxShadow: `0 0 ${size * 3}px ${accent}`,
+        translate: '-50% -50%',
+        top: 0, left: 0,
+      }}
+    />
+  )
+}
+
 // Sub-component for a single character animated independently along the
 // scroll-driven progress. Each char starts at a deterministic scattered
 // position (so it's reproducible) and flies to its place at center, holds,
@@ -66,7 +109,7 @@ export default function ChapterBridge({
       const rect = el.getBoundingClientRect()
       const elTopAbs = rect.top + window.scrollY
       const vh = window.innerHeight
-      setBounds({ start: elTopAbs - vh * 1.3, end: elTopAbs + vh * 0.2 })
+      setBounds({ start: elTopAbs - vh * 1.8, end: elTopAbs + vh * 0.4 })
     }
     compute()
     window.addEventListener('resize', compute)
@@ -127,6 +170,31 @@ export default function ChapterBridge({
     [0, 0.96, 0.96, 0],
   )
 
+  // Scan bar — horizontal glowing line that sweeps vertically across the
+  // viewport. Acts as a visible physical separator between the two videos.
+  const scanBarTop = useTransform(
+    progress,
+    [0.08, 0.5, 0.92],
+    ['-10%', '50%', '110%'],
+  )
+  const scanBarOpacity = useTransform(
+    progress,
+    [0.06, 0.18, 0.82, 0.94],
+    [0, 1, 1, 0],
+  )
+  const scanBarScaleX = useTransform(
+    progress,
+    [0.06, 0.18, 0.82, 0.94],
+    [0.4, 1, 1, 0.4],
+  )
+
+  // Resolve accent color → particle color
+  const accentColor =
+    accent === 'text-ember' ? 'rgba(255,122,69,0.95)' :
+    accent === 'text-cyan' ? 'rgba(126,232,255,0.95)' :
+    accent === 'text-bone' ? 'rgba(232,224,212,0.95)' :
+    'rgba(214,141,58,0.95)' // amber default
+
   // ---- BAND title (shared by letterbox/sidebox/diagonal) ----
   const titleOpacity = useTransform(
     scrollY,
@@ -154,6 +222,28 @@ export default function ChapterBridge({
   if (style === 'flyIn') {
     return (
       <>
+        {/* Drifting particle dust — visual texture during the transition,
+            using the chapter accent color for thematic continuity. */}
+        <div className="fixed inset-0 z-[41] pointer-events-none overflow-hidden" aria-hidden>
+          {Array.from({ length: 18 }).map((_, i) => (
+            <Particle key={i} seed={(i + 1) / 18} progress={progress} accent={accentColor} />
+          ))}
+        </div>
+
+        {/* Scan bar — glowing horizontal line sweeping vertically. Physically
+            separates the two videos as it crosses the section boundary. */}
+        <motion.div
+          className="fixed left-0 right-0 h-[3px] z-[42] pointer-events-none"
+          style={{
+            top: scanBarTop,
+            opacity: scanBarOpacity,
+            scaleX: scanBarScaleX,
+            background: `linear-gradient(90deg, transparent 0%, ${accentColor} 25%, ${accentColor} 75%, transparent 100%)`,
+            boxShadow: `0 0 30px 6px ${accentColor}, 0 0 60px 12px ${accentColor.replace('0.95', '0.4')}`,
+          }}
+          aria-hidden
+        />
+
         {/* Layered vignette darken — strong at top/bottom edges to hide the
             section boundary seam, softer at center so the video remains
             subtly visible behind the title. */}
