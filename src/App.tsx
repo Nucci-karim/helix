@@ -35,10 +35,10 @@ export default function App() {
   useEffect(() => {
     if (!frames) return
     const lenis = new Lenis({
-      duration: 1.0,
+      duration: 1.4,
       easing: (t) => 1 - Math.pow(1 - t, 3),
       smoothWheel: true,
-      wheelMultiplier: 1.0,
+      wheelMultiplier: 0.85,
     })
     const raf = (time: number) => { lenis.raf(time); requestAnimationFrame(raf) }
     requestAnimationFrame(raf)
@@ -300,9 +300,9 @@ export default function App() {
       </main>
       {/* Cinematic split-panel bridges between chapters — theatrical curtains
           that close, reveal the next chapter title, then retract. */}
-      <ChapterBridge triggerSelector="#chapter-02" number="02" word="FORM" accent="text-bone" />
-      <ChapterBridge triggerSelector="#chapter-03" number="03" word="RELEASE" accent="text-ember" />
-      <ChapterBridge triggerSelector="#chapter-04" number="04" word="RESOLVE" accent="text-cyan" />
+      <ChapterBridge triggerSelector="#chapter-02" number="02" word="FORM" accent="text-bone" style="letterbox" />
+      <ChapterBridge triggerSelector="#chapter-03" number="03" word="RELEASE" accent="text-ember" style="diagonal" />
+      <ChapterBridge triggerSelector="#chapter-04" number="04" word="RESOLVE" accent="text-cyan" style="sidebox" />
       <CaptionTicker items={TICKER_ITEMS} />
     </FramesProvider>
   )
