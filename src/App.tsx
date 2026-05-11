@@ -181,6 +181,7 @@ export default function App() {
           hueStart={0}
           hueEnd={-15}
           wipeStyle="scaleBlur"
+          introDarken={0.82}
           intro={<ChapterIntro number="03" word="RELEASE" accent="text-ember" position="left" />}
           outroEffect="darken"
           outroDarken={0.78}

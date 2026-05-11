@@ -52,10 +52,13 @@ export default function SectionCanvas({ state }: Props) {
       lastSecondary: state.secondarySegment as string | undefined,
     }
 
+    // Use viewport dimensions instead of getBoundingClientRect on the canvas
+    // itself — the canvas may sit inside a transformed wrapper (scaleBlur),
+    // and reading its transformed bcr would create a feedback loop that
+    // explodes the canvas size on every animation frame.
     const resize = () => {
-      const rect = canvas.getBoundingClientRect()
-      w = Math.max(1, Math.floor(rect.width))
-      h = Math.max(1, Math.floor(rect.height))
+      w = Math.max(1, window.innerWidth)
+      h = Math.max(1, window.innerHeight)
       canvas.width = Math.floor(w * ratio)
       canvas.height = Math.floor(h * ratio)
       canvas.style.width = `${w}px`
@@ -63,8 +66,6 @@ export default function SectionCanvas({ state }: Props) {
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
     }
     resize()
-    const ro = new ResizeObserver(resize)
-    ro.observe(canvas)
     window.addEventListener('resize', resize)
 
     // Pause RAF when canvas is off-screen
@@ -243,7 +244,6 @@ export default function SectionCanvas({ state }: Props) {
 
     return () => {
       cancelAnimationFrame(raf)
-      ro.disconnect()
       io.disconnect()
       window.removeEventListener('resize', resize)
     }

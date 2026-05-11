@@ -12,6 +12,7 @@ type FrameSectionProps = {
   children?: ReactNode
   intro?: ReactNode
   introEnd?: number // pin progress where intro phase ends (default 0.32)
+  introDarken?: number // darken applied during intro phase (default 0)
   outro?: ReactNode
   outroEffect?: 'glitch' | 'multiply' | 'darken'
   outroStart?: number // pin progress where outro phase begins (default 0.7)
@@ -37,7 +38,7 @@ type FrameSectionProps = {
 
 export function FrameSection({
   segment, pinDistance = '+=300%', children,
-  intro, introEnd = 0.45,
+  intro, introEnd = 0.45, introDarken = 0,
   outro, outroEffect, outroStart = 0.7, outroDarken = 0,
   scaleStart = 1, scaleEnd = 1, hueStart = 0, hueEnd = 0,
   className = '', flashColor,
@@ -94,6 +95,13 @@ export function FrameSection({
               introOpacity = 1 - (p - holdEnd) / (introEnd - holdEnd)
             }
             mainOpacity = Math.min(1, Math.max(0, (p - introEnd * 0.7) / (introEnd * 0.3)))
+            // Optional intro-phase darken (e.g. for bright Burst frames where
+            // the chapter title would otherwise be illegible)
+            if (introDarken > 0) {
+              const introP = p / introEnd
+              const factor = introP < 0.75 ? 1 : Math.max(0, 1 - (introP - 0.75) / 0.25)
+              darken = Math.max(darken, introDarken * factor)
+            }
           } else {
             introOpacity = 0
           }
@@ -109,6 +117,15 @@ export function FrameSection({
           } else if (outroEffect === 'darken') {
             darken = op < 0.5 ? op * 2 * outroDarken : outroDarken
           }
+        }
+        // Cinematic exit darken — last 10% of pin gently fades canvas to ink.
+        // The next section then slides in over a clean black backdrop instead
+        // of cutting directly between two contrasting video frames.
+        if (p > 0.9) {
+          const exitP = (p - 0.9) / 0.1
+          const exitDarken = exitP * exitP * 0.95 // ease-in
+          darken = Math.max(darken, exitDarken)
+          outroOpacity = Math.min(outroOpacity, 1 - exitP * 0.6)
         }
         if (introEl) introEl.style.opacity = String(introOpacity)
         if (content) content.style.opacity = String(mainOpacity)
@@ -165,12 +182,13 @@ export function FrameSection({
             inner.style.transform = `translate3d(0, ${r}%, 0)`
             break
           case 'scaleBlur': {
-            // Cinematic focus pull: scaled up + blurred → settles in
-            const scale = 1.18 - eased * 0.18
-            const blur = (1 - eased) * 16
+            // Cinematic focus pull: gently scaled + blurred → settles in.
+            // Kept subtle so the video stays clearly visible throughout.
+            const scale = 1.10 - eased * 0.10
+            const blur = (1 - eased) * 8
             inner.style.transform = `scale(${scale})`
             inner.style.filter = `blur(${blur}px)`
-            inner.style.opacity = String(0.25 + eased * 0.75)
+            inner.style.opacity = String(0.55 + eased * 0.45)
             break
           }
           case 'rightToLeft':
@@ -212,7 +230,7 @@ export function FrameSection({
       contentTween?.scrollTrigger?.kill()
       contentTween?.kill()
     }
-  }, [segment, pinDistance, scaleStart, scaleEnd, hueStart, hueEnd, flashColor, intro, introEnd, outro, outroEffect, outroStart, outroDarken, wipeIn, wipeStyle])
+  }, [segment, pinDistance, scaleStart, scaleEnd, hueStart, hueEnd, flashColor, intro, introEnd, introDarken, outro, outroEffect, outroStart, outroDarken, wipeIn, wipeStyle])
 
   return (
     <section
