@@ -67,11 +67,10 @@ export default function App() {
           intro={<HeroIntro />}
           introEnd={0.5}
           outroEffect="glitch"
-          outroStart={0.72}
+          outroStart={0.78}
           outro={
             <>
               <Scrim direction="center" opacity={0.85} />
-              <ChapterMeta chapter="01.5 · rupture" label="signal break" id="hlx-002" />
               <div className="absolute inset-0 flex items-center justify-center px-6 text-center">
                 <div>
                   <div className="text-mono text-[11px] tracking-[0.4em] uppercase text-bone/75 mb-8">
@@ -93,17 +92,11 @@ export default function App() {
           <ChapterMeta chapter="01 · origin" label="seq · A" id="hlx-001" />
           <div className="absolute inset-0 flex flex-col justify-end p-6 md:p-12 pb-24 z-10">
             <div className="max-w-5xl">
-              <div className="text-mono text-[11px] tracking-[0.4em] uppercase text-amber mb-6">
-                · live · sequence 01
-              </div>
               <h1 className="text-display text-[14vw] md:text-[10vw] leading-[0.9] font-light tracking-tighter drop-shadow-[0_4px_24px_rgba(0,0,0,0.6)]">
                 Every brand
                 <br />
                 <span className="italic font-normal text-amber">has a sequence.</span>
               </h1>
-              <p className="text-bone/80 text-sm md:text-base mt-8 max-w-md font-light leading-relaxed">
-                HELIX is a four-chapter motion study by Velico Studio.
-              </p>
             </div>
             <ScrollHint />
           </div>
@@ -118,13 +111,12 @@ export default function App() {
           scaleStart={1}
           scaleEnd={1.1}
           wipeIn={false}
-          introDarken={0.75}
+          introDarken={0.92}
           outroEffect="multiply"
-          outroStart={0.7}
+          outroStart={0.78}
           outro={
             <>
               <Scrim direction="right" opacity={0.55} />
-              <ChapterMeta chapter="02.5 · iteration" label="variation" id="hlx-004" />
               <div className="absolute inset-0 flex items-center justify-end px-6 md:px-16 pointer-events-none">
                 <div className="max-w-2xl text-right">
                   <div className="text-mono text-[11px] tracking-[0.4em] uppercase text-bone/90 mb-6 drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]">
@@ -147,10 +139,7 @@ export default function App() {
           <Scrim direction="right" />
           <ChapterMeta chapter="02 · form" label="seq · B" id="hlx-003" />
           <div className="absolute inset-0 grid grid-cols-12 gap-6 px-6 md:px-12 py-24 z-10">
-            <div className="col-span-12 md:col-span-5 flex flex-col justify-center">
-              <div className="text-mono text-[11px] tracking-[0.4em] uppercase text-amber/95 mb-4">
-                · sequence 02 / form
-              </div>
+            <div className="col-span-12 md:col-span-7 flex flex-col justify-center">
               <h2 className="text-display text-[10vw] md:text-[5.5vw] leading-[0.95] font-light tracking-tighter drop-shadow-[0_4px_24px_rgba(0,0,0,0.7)]">
                 Form
                 <br />
@@ -159,15 +148,11 @@ export default function App() {
                 <span className="italic">motion.</span>
               </h2>
             </div>
-            <div className="hidden md:block md:col-span-2" />
-            <div className="col-span-12 md:col-span-5 flex flex-col justify-end gap-6">
-              <div className="text-bone/80 text-sm leading-relaxed font-light max-w-sm md:ml-auto md:text-right">
-                A brand is not a logo. It is a rhythm. A way of moving. A signal that travels at the speed of attention and lands with weight.
-              </div>
-              <div className="grid grid-cols-3 gap-3 text-mono text-[10px] uppercase tracking-[0.2em] text-bone/65 md:ml-auto md:text-right">
-                <div><div className="text-bone text-xl">00.4s</div><div className="mt-1">first impression</div></div>
-                <div><div className="text-bone text-xl">07s</div><div className="mt-1">attention window</div></div>
-                <div><div className="text-bone text-xl">∞</div><div className="mt-1">memory loop</div></div>
+            <div className="col-span-12 md:col-span-5 flex flex-col justify-end">
+              <div className="grid grid-cols-3 gap-4 text-mono text-[10px] uppercase tracking-[0.2em] text-bone/70 md:text-right">
+                <div><div className="text-bone text-2xl">00.4s</div><div className="mt-1">first impression</div></div>
+                <div><div className="text-bone text-2xl">07s</div><div className="mt-1">attention window</div></div>
+                <div><div className="text-bone text-2xl">∞</div><div className="mt-1">memory loop</div></div>
               </div>
             </div>
           </div>
@@ -184,13 +169,12 @@ export default function App() {
           hueStart={0}
           hueEnd={-15}
           wipeIn={false}
-          introDarken={0.82}
+          introDarken={0.92}
           outroEffect="darken"
           outroDarken={0.78}
-          outroStart={0.7}
+          outroStart={0.78}
           outro={
             <>
-              <ChapterMeta chapter="03.5 · reflect" label="inter" id="hlx-006" />
               <div className="absolute inset-0 flex flex-col justify-center px-6 md:px-16 max-w-6xl mx-auto">
                 <div className="text-mono text-[11px] tracking-[0.4em] uppercase text-bone/55 mb-10">
                   · inter / reflect
@@ -216,14 +200,11 @@ export default function App() {
           <ChapterMeta chapter="03 · release" label="seq · C" id="hlx-005" />
           <div className="absolute inset-0 flex items-center justify-center px-6 z-10">
             <div className="text-center max-w-3xl">
-              <div className="text-mono text-[11px] tracking-[0.4em] uppercase text-amber mb-8 drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)]">
-                · sequence 03 / release
-              </div>
               <h2 className="text-display text-[14vw] md:text-[9vw] leading-[0.9] font-light tracking-tighter drop-shadow-[0_6px_30px_rgba(0,0,0,0.7)]">
                 <span className="italic">ignite.</span>
               </h2>
               <p className="text-bone text-sm md:text-base mt-8 max-w-md mx-auto font-light leading-relaxed drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)]">
-                Energy released along the right axis. Not noise. Inevitability.
+                Not noise. Inevitability.
               </p>
             </div>
           </div>
@@ -238,13 +219,12 @@ export default function App() {
           scaleStart={1.12}
           scaleEnd={1}
           wipeIn={false}
-          introDarken={0.75}
+          introDarken={0.92}
           outroEffect="darken"
           outroDarken={0.86}
-          outroStart={0.68}
+          outroStart={0.78}
           outro={
             <>
-              <ChapterMeta chapter="end · credits" label="07 / 07" id="hlx-009" />
               <div className="absolute inset-0 flex items-center justify-center px-6">
                 <div className="text-center max-w-3xl">
                   <div className="text-mono text-[11px] tracking-[0.4em] uppercase text-bone/55 mb-10">
@@ -285,17 +265,11 @@ export default function App() {
           <ChapterMeta chapter="04 · resolve" label="seq · D" id="hlx-008" />
           <div className="absolute inset-0 flex flex-col justify-end p-6 md:p-12 pb-24 z-10">
             <div className="max-w-5xl">
-              <div className="text-mono text-[11px] tracking-[0.4em] uppercase text-cyan mb-6">
-                · sequence 04 / resolve
-              </div>
               <h2 className="text-display text-[12vw] md:text-[7vw] leading-[0.9] font-light tracking-tighter drop-shadow-[0_4px_24px_rgba(0,0,0,0.7)]">
                 The signal,
                 <br />
                 <span className="italic font-normal text-cyan">measured.</span>
               </h2>
-              <p className="text-bone/85 text-sm md:text-base mt-8 max-w-md font-light leading-relaxed">
-                A brand, examined, becomes a study. A study, repeated, becomes a category.
-              </p>
             </div>
           </div>
         </FrameSection>

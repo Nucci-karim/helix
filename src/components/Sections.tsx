@@ -96,11 +96,12 @@ export function FrameSection({
               introOpacity = 1 - (p - holdEnd) / (introEnd - holdEnd)
             }
             mainOpacity = Math.min(1, Math.max(0, (p - introEnd * 0.7) / (introEnd * 0.3)))
-            // Optional intro-phase darken (e.g. for bright Burst frames where
-            // the chapter title would otherwise be illegible)
+            // Intro-phase darken — hides the section seam during bridge and
+            // dims bright frames. Quick fade so the video reveals soon and
+            // the user doesn't sit waiting on dark while the bridge is gone.
             if (introDarken > 0) {
               const introP = p / introEnd
-              const factor = introP < 0.75 ? 1 : Math.max(0, 1 - (introP - 0.75) / 0.25)
+              const factor = introP < 0.4 ? 1 : Math.max(0, 1 - (introP - 0.4) / 0.3)
               darken = Math.max(darken, introDarken * factor)
             }
           } else {
