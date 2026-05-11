@@ -24,9 +24,9 @@ export default function ChapterBridge({ triggerSelector, number, word, accent = 
       const rect = el.getBoundingClientRect()
       const elTopAbs = rect.top + window.scrollY
       const vh = window.innerHeight
-      // Activate from 1 viewport before the section reaches the top,
-      // through to 0.2 viewports after.
-      setBounds({ start: elTopAbs - vh, end: elTopAbs + vh * 0.2 })
+      // Activate from 0.85 viewports before the section reaches the top,
+      // through to 0.15 viewports after. Total range = 1.0 vh of scroll.
+      setBounds({ start: elTopAbs - vh * 0.85, end: elTopAbs + vh * 0.15 })
     }
     compute()
     window.addEventListener('resize', compute)
@@ -45,38 +45,38 @@ export default function ChapterBridge({ triggerSelector, number, word, accent = 
   const e = bounds?.end ?? 1
   const len = Math.max(1, e - s)
 
-  // Top panel: slides DOWN into place (covers upper half), then slides UP off
+  // Top letterbox band — slides DOWN into place from above, holds, slides UP off
   const topY = useTransform(
     scrollY,
-    [s, s + len * 0.32, s + len * 0.68, e],
+    [s, s + len * 0.28, s + len * 0.72, e],
     ['-100%', '0%', '0%', '-100%'],
   )
-  // Bottom panel: mirror — slides UP, holds, slides DOWN off
+  // Bottom letterbox band — slides UP from below, holds, slides DOWN off
   const bottomY = useTransform(
     scrollY,
-    [s, s + len * 0.32, s + len * 0.68, e],
+    [s, s + len * 0.28, s + len * 0.72, e],
     ['100%', '0%', '0%', '100%'],
   )
-  // Title overlay: appears during the fully-covered middle phase
+  // Title overlay — appears for a longer hold so the user can read it
   const titleOpacity = useTransform(
     scrollY,
-    [s + len * 0.34, s + len * 0.42, s + len * 0.58, s + len * 0.66],
+    [s + len * 0.3, s + len * 0.42, s + len * 0.58, s + len * 0.7],
     [0, 1, 1, 0],
   )
   const titleScale = useTransform(
     scrollY,
-    [s + len * 0.32, s + len * 0.5, s + len * 0.68],
-    [0.85, 1, 1.18],
+    [s + len * 0.28, s + len * 0.5, s + len * 0.72],
+    [0.88, 1, 1.12],
   )
   const titleY = useTransform(
     scrollY,
-    [s + len * 0.32, s + len * 0.5, s + len * 0.68],
-    [40, 0, -40],
+    [s + len * 0.28, s + len * 0.5, s + len * 0.72],
+    [30, 0, -30],
   )
   // Accent line scaleX
   const lineScaleX = useTransform(
     scrollY,
-    [s + len * 0.36, s + len * 0.5, s + len * 0.64],
+    [s + len * 0.34, s + len * 0.5, s + len * 0.66],
     [0, 1, 0],
   )
 
@@ -84,15 +84,15 @@ export default function ChapterBridge({ triggerSelector, number, word, accent = 
 
   return (
     <>
-      {/* Top theatrical curtain */}
+      {/* Top letterbox band — leaves the video visible in the middle strip */}
       <motion.div
-        className="fixed top-0 left-0 right-0 h-1/2 bg-ink z-40 pointer-events-none"
+        className="fixed top-0 left-0 right-0 h-[26vh] bg-ink z-40 pointer-events-none shadow-[0_20px_40px_-10px_rgba(0,0,0,0.8)]"
         style={{ y: topY }}
         aria-hidden
       />
-      {/* Bottom theatrical curtain */}
+      {/* Bottom letterbox band */}
       <motion.div
-        className="fixed bottom-0 left-0 right-0 h-1/2 bg-ink z-40 pointer-events-none"
+        className="fixed bottom-0 left-0 right-0 h-[26vh] bg-ink z-40 pointer-events-none shadow-[0_-20px_40px_-10px_rgba(0,0,0,0.8)]"
         style={{ y: bottomY }}
         aria-hidden
       />
@@ -103,23 +103,23 @@ export default function ChapterBridge({ triggerSelector, number, word, accent = 
         aria-hidden
       >
         <motion.div
-          className="text-mono text-[10px] md:text-[11px] tracking-[0.5em] uppercase text-bone/70 mb-4"
+          className="text-mono text-[10px] md:text-[11px] tracking-[0.5em] uppercase text-bone/70 mb-3"
           style={{ y: titleY }}
         >
           chapter
         </motion.div>
         <motion.div
-          className={`text-display text-[22vw] md:text-[14vw] font-light leading-none tracking-tighter ${accent}`}
+          className={`text-display text-[18vw] md:text-[11vw] font-light leading-none tracking-tighter ${accent} drop-shadow-[0_8px_28px_rgba(0,0,0,0.6)]`}
           style={{ scale: titleScale, y: titleY }}
         >
           {number}
         </motion.div>
         <motion.div
-          className="h-[2px] w-40 md:w-56 bg-amber my-4 shadow-[0_0_12px_rgba(214,141,58,0.6)]"
+          className="h-[2px] w-36 md:w-48 bg-amber my-3 shadow-[0_0_12px_rgba(214,141,58,0.6)]"
           style={{ scaleX: lineScaleX, transformOrigin: '50% 50%' }}
         />
         <motion.div
-          className="text-display text-[10vw] md:text-[5vw] font-light italic text-bone tracking-tighter"
+          className="text-display text-[8vw] md:text-[4vw] font-light italic text-bone tracking-tighter"
           style={{ y: titleY }}
         >
           {word}

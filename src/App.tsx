@@ -6,7 +6,6 @@ import Loader from './components/Loader'
 import { TopBar, ScrollHint, ChapterMeta, CaptionTicker, ScrollRail } from './components/Chrome'
 import { FrameSection } from './components/Sections'
 import { Scrim } from './components/Scrims'
-import ChapterIntro from './components/ChapterIntro'
 import HeroIntro from './components/HeroIntro'
 import ChapterBridge from './components/ChapterBridge'
 import { FramesProvider } from './lib/frames-context'
@@ -119,7 +118,6 @@ export default function App() {
           scaleStart={1}
           scaleEnd={1.1}
           wipeIn={false}
-          intro={<ChapterIntro number="02" word="FORM" accent="text-bone" position="right" />}
           outroEffect="multiply"
           outroStart={0.7}
           outro={
@@ -186,7 +184,6 @@ export default function App() {
           hueEnd={-15}
           wipeIn={false}
           introDarken={0.82}
-          intro={<ChapterIntro number="03" word="RELEASE" accent="text-ember" position="left" />}
           outroEffect="darken"
           outroDarken={0.78}
           outroStart={0.7}
@@ -240,7 +237,6 @@ export default function App() {
           scaleStart={1.12}
           scaleEnd={1}
           wipeIn={false}
-          intro={<ChapterIntro number="04" word="RESOLVE" accent="text-cyan" position="right" />}
           outroEffect="darken"
           outroDarken={0.86}
           outroStart={0.68}
