@@ -1,33 +1,56 @@
 import { useEffect, useState } from 'react'
+import { motion } from 'motion/react'
+
+const spring = { type: 'spring' as const, stiffness: 320, damping: 22 }
 
 export function TopBar() {
   return (
-    <div className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 md:px-10 py-5 mix-blend-difference">
-      <div className="flex items-center gap-3">
+    <motion.div
+      className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 md:px-10 py-5 mix-blend-difference"
+      initial={{ y: -30, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
+    >
+      <motion.div
+        className="flex items-center gap-3 cursor-pointer"
+        whileHover={{ scale: 1.04 }}
+        transition={spring}
+      >
         <div className="text-display text-lg font-medium tracking-tight">HELIX</div>
         <div className="hidden md:block text-mono text-[10px] tracking-[0.25em] uppercase opacity-50">// chapters</div>
-      </div>
+      </motion.div>
       <div className="text-mono text-[10px] tracking-[0.3em] uppercase opacity-80">
         a motion study · 2026
       </div>
-      <a
+      <motion.a
         href="https://velicostudio.com"
         target="_blank"
         rel="noreferrer"
         className="text-mono text-[10px] tracking-[0.3em] uppercase opacity-80 hover:opacity-100"
+        whileHover={{ x: 4, scale: 1.04 }}
+        transition={spring}
       >
         Velico Studio →
-      </a>
-    </div>
+      </motion.a>
+    </motion.div>
   )
 }
 
 export function ScrollHint() {
   return (
-    <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-mono text-[10px] tracking-[0.3em] uppercase text-bone/60">
+    <motion.div
+      className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-mono text-[10px] tracking-[0.3em] uppercase text-bone/60"
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 1.2, ease: 'easeOut', delay: 1.5 }}
+    >
       <span>scroll</span>
-      <div className="h-8 w-px bg-bone/40 animate-pulse" />
-    </div>
+      <motion.div
+        className="h-8 w-px bg-bone/40 origin-top"
+        animate={{ scaleY: [0.3, 1, 0.3] }}
+        transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+      />
+    </motion.div>
   )
 }
 

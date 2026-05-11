@@ -1,35 +1,55 @@
 import { useEffect, useRef } from 'react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import SplitType from 'split-type'
 
 gsap.registerPlugin(ScrollTrigger)
 
 // Cinematic film-opening intro for the very first chapter (Hero / segment A).
-// "VELICO STUDIO PRESENTS" → letter-by-letter HELIX → italic subtitle → chapter mark.
-// Driven by a slow scrub ScrollTrigger tied to the parent FrameSection's pin entry.
-// No dark plate over the canvas — strong drop-shadows for legibility on the live video.
+// Uses SplitType to split HELIX into per-character spans + GSAP to drive a
+// 3D-style char reveal (rotateX, yPercent, stagger). The rest fades in
+// around it with strong drop-shadows on the live video — no dark plate.
 export default function HeroIntro() {
   const ref = useRef<HTMLDivElement>(null)
+  const titleRef = useRef<HTMLDivElement>(null)
+  const subtitleRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const el = ref.current
-    if (!el) return
+    const titleEl = titleRef.current
+    const subtitleEl = subtitleRef.current
+    if (!el || !titleEl) return
     const section = el.closest('section')
     if (!section) return
 
+    // Split the HELIX title into individual characters
+    const titleSplit = new SplitType(titleEl, { types: 'chars' })
+    const chars = titleSplit.chars || []
+
+    // Split subtitle into words for staggered fade-in
+    let subtitleSplit: SplitType | null = null
+    if (subtitleEl) {
+      subtitleSplit = new SplitType(subtitleEl, { types: 'words' })
+    }
+    const subtitleWords = subtitleSplit?.words || []
+
     const presents = el.querySelector<HTMLElement>('[data-h="presents"]')
-    const letters = el.querySelectorAll<HTMLElement>('[data-h="letter"]')
     const line = el.querySelector<HTMLElement>('[data-h="line"]')
-    const subtitle = el.querySelector<HTMLElement>('[data-h="subtitle"]')
     const chapter = el.querySelector<HTMLElement>('[data-h="chapter"]')
     const cornerTL = el.querySelector<HTMLElement>('[data-h="corner-tl"]')
     const cornerBR = el.querySelector<HTMLElement>('[data-h="corner-br"]')
 
-    // Initial state — everything off
+    // Initial state — perspective lets rotateX feel 3D
+    gsap.set(titleEl, { perspective: 1000 })
+    gsap.set(chars, {
+      yPercent: 130,
+      opacity: 0,
+      rotateX: -75,
+      transformOrigin: '50% 50% -40px',
+    })
+    gsap.set(subtitleWords, { yPercent: 100, opacity: 0 })
     gsap.set(presents, { y: 24, opacity: 0 })
-    gsap.set(letters, { yPercent: 110, opacity: 0, skewY: 7, transformOrigin: 'bottom center' })
     gsap.set(line, { scaleX: 0, transformOrigin: 'left center' })
-    gsap.set(subtitle, { y: 30, opacity: 0 })
     gsap.set(chapter, { y: 18, opacity: 0 })
     gsap.set([cornerTL, cornerBR], { opacity: 0, scale: 0.6 })
 
@@ -43,35 +63,46 @@ export default function HeroIntro() {
     })
 
     tl
-      // 1. Corner ticks materialize first — sets the "frame"
+      // Frame corners materialize
       .to([cornerTL, cornerBR], { opacity: 1, scale: 1, duration: 0.6, ease: 'power2.out' }, 0)
-      // 2. "VELICO STUDIO PRESENTS" rises in
+      // "VELICO STUDIO PRESENTS"
       .to(presents, { y: 0, opacity: 1, duration: 0.9, ease: 'power2.out' }, 0.3)
-      // 3. HELIX letters punch in from below, staggered, with skew straightening
-      .to(letters, {
+      // HELIX chars: 3D-style flip-in with rotateX + yPercent, staggered
+      .to(chars, {
         yPercent: 0,
         opacity: 1,
-        skewY: 0,
-        duration: 1.6,
-        stagger: 0.18,
+        rotateX: 0,
+        duration: 1.5,
+        stagger: 0.16,
         ease: 'expo.out',
       }, 1.0)
-      // 4. Amber accent line draws across
+      // Amber accent line draws across
       .to(line, { scaleX: 1, duration: 1.4, ease: 'power2.inOut' }, 2.6)
-      // 5. Italic subtitle fades up
-      .to(subtitle, { y: 0, opacity: 1, duration: 1.2, ease: 'power2.out' }, 3.0)
-      // 6. Chapter marker arrives last
+      // Subtitle words fade up one by one
+      .to(subtitleWords, {
+        yPercent: 0,
+        opacity: 1,
+        duration: 0.9,
+        stagger: 0.12,
+        ease: 'power2.out',
+      }, 3.0)
+      // Chapter marker
       .to(chapter, { y: 0, opacity: 1, duration: 0.9, ease: 'power2.out' }, 4.0)
-      // 7. Subtle settle — title contracts a tiny bit (cinematic breath)
-      .to(letters, { yPercent: -1, duration: 1.0, ease: 'sine.inOut' }, 4.6)
+      // Cinematic breath: title chars settle with a tiny scale wave
+      .to(chars, {
+        scale: 0.985,
+        duration: 1.2,
+        ease: 'sine.inOut',
+        stagger: { each: 0.04, from: 'center' },
+      }, 4.8)
 
     return () => {
       tl.scrollTrigger?.kill()
       tl.kill()
+      titleSplit.revert()
+      subtitleSplit?.revert()
     }
   }, [])
-
-  const titleLetters = ['H', 'E', 'L', 'I', 'X']
 
   return (
     <div
@@ -107,25 +138,13 @@ export default function HeroIntro() {
         velico studio presents
       </div>
 
-      {/* HELIX letter-by-letter */}
+      {/* HELIX — SplitType chars driven by GSAP timeline */}
       <div
-        className="flex items-baseline justify-center"
+        ref={titleRef}
+        className="text-display text-[26vw] md:text-[18vw] font-light italic tracking-tighter text-bone leading-[0.85]"
         style={{ filter: 'drop-shadow(0 8px 28px rgba(0,0,0,0.95)) drop-shadow(0 0 24px rgba(0,0,0,0.55))' }}
       >
-        {titleLetters.map((l, i) => (
-          <span
-            key={i}
-            className="overflow-hidden inline-block"
-            style={{ lineHeight: 0.85 }}
-          >
-            <span
-              data-h="letter"
-              className="text-display text-[26vw] md:text-[18vw] font-light italic tracking-tighter text-bone inline-block"
-            >
-              {l}
-            </span>
-          </span>
-        ))}
+        HELIX
       </div>
 
       {/* Amber accent line */}
@@ -134,10 +153,10 @@ export default function HeroIntro() {
         className="h-[2px] w-40 md:w-64 bg-amber my-6 md:my-8 shadow-[0_0_12px_rgba(214,141,58,0.6)]"
       />
 
-      {/* Italic subtitle */}
+      {/* Italic subtitle — SplitType words */}
       <div
-        data-h="subtitle"
-        className="text-display text-base md:text-xl font-light italic text-bone/95 tracking-wide mb-3"
+        ref={subtitleRef}
+        className="text-display text-base md:text-xl font-light italic text-bone/95 tracking-wide mb-3 overflow-hidden"
         style={{ filter: 'drop-shadow(0 2px 10px rgba(0,0,0,0.95))' }}
       >
         a motion study

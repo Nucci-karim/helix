@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import SplitType from 'split-type'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -8,63 +9,80 @@ type Props = {
   number: string
   word: string
   accent?: string // tailwind text color class for the number
-  position?: 'left' | 'right' // which half of the viewport occupies
+  position?: 'left' | 'right'
 }
 
-// Cinematic chapter intro — elements slide in from a side with strong
-// drop shadows on the LIVE video (no dark plate covering the canvas).
-// Driven by a slow scrub ScrollTrigger tied to the parent FrameSection's
-// pin entry. Position 'left' means content occupies left half + slides
-// in from left edge. 'right' is the mirror.
+// Cinematic chapter intro — slides in from a side over the live video.
+// Uses SplitType to split the chapter word into per-character spans
+// for a richer staggered reveal (mask + rotateX + yPercent).
 export default function ChapterIntro({
   number, word, accent = 'text-amber', position = 'left',
 }: Props) {
   const ref = useRef<HTMLDivElement>(null)
+  const wordRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const el = ref.current
-    if (!el) return
+    const wordEl = wordRef.current
+    if (!el || !wordEl) return
     const section = el.closest('section')
     if (!section) return
 
     const labelEl = el.querySelector<HTMLElement>('[data-intro="label"]')
     const numEl = el.querySelector<HTMLElement>('[data-intro="num"]')
     const lineEl = el.querySelector<HTMLElement>('[data-intro="line"]')
-    const wordEl = el.querySelector<HTMLElement>('[data-intro="word"]')
 
-    const dir = position === 'right' ? 1 : -1 // slide-in direction sign
+    // Split the chapter word into chars
+    const wordSplit = new SplitType(wordEl, { types: 'chars' })
+    const wordChars = wordSplit.chars || []
 
-    // Initial off-screen positions — far so the entry feels deliberate
-    if (labelEl) gsap.set(labelEl, { x: dir * 80, opacity: 0 })
-    if (numEl) gsap.set(numEl, { x: dir * 70 + 'vw', opacity: 0, scale: 1.08 })
-    if (lineEl) gsap.set(lineEl, {
+    const dir = position === 'right' ? 1 : -1
+
+    // Initial off-screen positions
+    gsap.set(labelEl, { x: dir * 80, opacity: 0 })
+    gsap.set(numEl, { x: dir * 70 + 'vw', opacity: 0, scale: 1.08 })
+    gsap.set(lineEl, {
       scaleX: 0,
       transformOrigin: position === 'right' ? 'right center' : 'left center',
     })
-    if (wordEl) gsap.set(wordEl, { x: dir * 80 + 'vw', opacity: 0 })
+    gsap.set(wordEl, { perspective: 1000 })
+    gsap.set(wordChars, {
+      yPercent: 120,
+      opacity: 0,
+      rotateX: -60,
+      transformOrigin: '50% 50% -30px',
+    })
 
     const tl = gsap.timeline({
       scrollTrigger: {
         trigger: section,
         start: 'top top',
-        end: '+=260%', // VERY SLOW: 2.6 viewports of scroll for the slide-in
+        end: '+=260%',
         scrub: 1.4,
       },
     })
 
-    // Sequence with generous spacing — each beat lands separately
-    tl.to(labelEl, { x: 0, opacity: 1, duration: 0.7, ease: 'power2.out' }, 0)
+    tl
+      .to(labelEl, { x: 0, opacity: 1, duration: 0.7, ease: 'power2.out' }, 0)
       .to(numEl, { x: 0, opacity: 1, scale: 1, duration: 2.2, ease: 'expo.out' }, 0.3)
       .to(lineEl, { scaleX: 1, duration: 1.4, ease: 'power2.inOut' }, 1.4)
-      .to(wordEl, { x: 0, opacity: 1, duration: 2.2, ease: 'expo.out' }, 2.0)
-      // Held breath: number drifts subtle scale for cinematic feel
-      .to(numEl, { scale: 0.985, duration: 1.4, ease: 'sine.inOut' }, 3.8)
+      // Chars of the word arrive one-by-one with 3D rotation
+      .to(wordChars, {
+        yPercent: 0,
+        opacity: 1,
+        rotateX: 0,
+        duration: 1.6,
+        stagger: position === 'right' ? { each: 0.12, from: 'end' } : { each: 0.12, from: 'start' },
+        ease: 'expo.out',
+      }, 2.0)
+      .to(numEl, { scale: 0.985, duration: 1.4, ease: 'sine.inOut' }, 4.0)
 
     return () => {
       tl.scrollTrigger?.kill()
       tl.kill()
+      wordSplit.revert()
     }
-  }, [position])
+  }, [position, word])
 
   const containerJustify = position === 'right' ? 'items-end' : 'items-start'
   const textAlign = position === 'right' ? 'text-right' : 'text-left'
@@ -94,8 +112,8 @@ export default function ChapterIntro({
           className={`h-px w-full max-w-md bg-bone/70 my-3 shadow-[0_0_8px_rgba(0,0,0,0.7)] ${lineSelf}`}
         />
         <div
-          data-intro="word"
-          className={`text-display text-[12vw] md:text-[8vw] font-light italic leading-[0.9] tracking-tighter text-bone ${textAlign}`}
+          ref={wordRef}
+          className={`text-display text-[12vw] md:text-[8vw] font-light italic leading-[0.9] tracking-tighter text-bone overflow-hidden ${textAlign}`}
           style={{ filter: 'drop-shadow(0 5px 20px rgba(0,0,0,0.95)) drop-shadow(0 0 22px rgba(0,0,0,0.55))' }}
         >
           {word}
