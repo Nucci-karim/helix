@@ -300,9 +300,9 @@ export default function App() {
       </main>
       {/* Cinematic split-panel bridges between chapters — theatrical curtains
           that close, reveal the next chapter title, then retract. */}
-      <ChapterBridge triggerSelector="#chapter-02" number="02" word="FORM" accent="text-bone" style="letterbox" />
-      <ChapterBridge triggerSelector="#chapter-03" number="03" word="RELEASE" accent="text-ember" style="diagonal" />
-      <ChapterBridge triggerSelector="#chapter-04" number="04" word="RESOLVE" accent="text-cyan" style="sidebox" />
+      <ChapterBridge triggerSelector="#chapter-02" number="02" word="FORM" accent="text-bone" style="flyIn" />
+      <ChapterBridge triggerSelector="#chapter-03" number="03" word="RELEASE" accent="text-ember" style="flyIn" />
+      <ChapterBridge triggerSelector="#chapter-04" number="04" word="RESOLVE" accent="text-cyan" style="flyIn" />
       <CaptionTicker items={TICKER_ITEMS} />
     </FramesProvider>
   )

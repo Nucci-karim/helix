@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react'
-import { motion, useScroll, useTransform } from 'motion/react'
+import { motion, useScroll, useTransform, type MotionValue } from 'motion/react'
 
-type BridgeStyle = 'letterbox' | 'sidebox' | 'diagonal'
+type BridgeStyle = 'flyIn' | 'letterbox' | 'sidebox' | 'diagonal'
 
 type Props = {
-  // CSS selector of the trigger element (the next FrameSection). Bridge
-  // activates as this element scrolls into the viewport.
   triggerSelector: string
   number: string
   word: string
@@ -13,10 +11,51 @@ type Props = {
   style?: BridgeStyle
 }
 
-// Cinematic chapter bridges — different transition styles between sections.
-// Driven by Motion's useScroll + useTransform.
+// Sub-component for a single character animated independently along the
+// scroll-driven progress. Each char starts at a deterministic scattered
+// position (so it's reproducible) and flies to its place at center, holds,
+// then flies away again as the bridge closes.
+function FlyChar({
+  char, seed, progress,
+}: { char: string; seed: number; progress: MotionValue<number> }) {
+  // Deterministic scatter based on the char index — Math.cos/sin spreads
+  // characters across the viewport in a pseudo-random looking arc.
+  const startX = Math.cos(seed * Math.PI * 4.2 + 0.7) * 70
+  const startY = Math.sin(seed * Math.PI * 3.1 + 1.4) * 45
+  const startRot = Math.sin(seed * Math.PI * 5.8) * 220
+
+  const x = useTransform(
+    progress,
+    [0, 0.5, 0.62, 1],
+    [`${startX}vw`, '0vw', '0vw', `${-startX * 0.6}vw`],
+  )
+  const y = useTransform(
+    progress,
+    [0, 0.5, 0.62, 1],
+    [`${startY}vh`, '0vh', '0vh', `${-startY * 0.6}vh`],
+  )
+  const rotate = useTransform(
+    progress,
+    [0, 0.5, 0.62, 1],
+    [startRot, 0, 0, -startRot * 0.5],
+  )
+  const opacity = useTransform(
+    progress,
+    [0, 0.18, 0.42, 0.62, 0.82],
+    [0, 0.6, 1, 1, 0],
+  )
+
+  return (
+    <motion.span
+      style={{ x, y, rotate, opacity, display: 'inline-block', transformOrigin: '50% 50%' }}
+    >
+      {char === ' ' ? ' ' : char}
+    </motion.span>
+  )
+}
+
 export default function ChapterBridge({
-  triggerSelector, number, word, accent = 'text-amber', style = 'letterbox',
+  triggerSelector, number, word, accent = 'text-amber', style = 'flyIn',
 }: Props) {
   const [bounds, setBounds] = useState<{ start: number; end: number } | null>(null)
 
@@ -27,7 +66,6 @@ export default function ChapterBridge({
       const rect = el.getBoundingClientRect()
       const elTopAbs = rect.top + window.scrollY
       const vh = window.innerHeight
-      // 1.5 viewports of scroll for a slower, more readable transition
       setBounds({ start: elTopAbs - vh * 1.3, end: elTopAbs + vh * 0.2 })
     }
     compute()
@@ -46,7 +84,10 @@ export default function ChapterBridge({
   const e = bounds?.end ?? 1
   const len = Math.max(1, e - s)
 
-  // Panel close/open keyframes — used by all band-based styles
+  // Normalized progress 0..1 across the bridge range
+  const progress = useTransform(scrollY, [s, e], [0, 1], { clamp: true })
+
+  // ---- BAND-BASED STYLE motion values (used by letterbox/sidebox/diagonal) ----
   const closeIn = useTransform(
     scrollY,
     [s, s + len * 0.3, s + len * 0.72, e],
@@ -58,7 +99,33 @@ export default function ChapterBridge({
     ['100%', '0%', '0%', '100%'],
   )
 
-  // Title overlay — appears during the fully-closed middle phase
+  // ---- FLY-IN STYLE motion values ----
+  // Big number scales from far away with blur, settles, then shrinks away
+  const numScale = useTransform(progress, [0, 0.4, 0.62, 1], [4.5, 1, 1, 0.25])
+  const numBlurRaw = useTransform(progress, [0, 0.4, 0.62, 1], [24, 0, 0, 16])
+  const numFilter = useTransform(numBlurRaw, (v) => `blur(${v}px)`)
+  const numOpacity = useTransform(
+    progress,
+    [0, 0.15, 0.45, 0.62, 0.82],
+    [0, 0.45, 1, 1, 0],
+  )
+  const numRotate = useTransform(progress, [0, 0.5, 1], [-25, 0, 15])
+
+  // Accent line
+  const lineScaleX = useTransform(progress, [0.4, 0.55, 0.7], [0, 1, 0])
+
+  // Label "chapter" — fades in slightly after number lands
+  const labelOpacity = useTransform(progress, [0.42, 0.5, 0.7, 0.8], [0, 1, 1, 0])
+  const labelY = useTransform(progress, [0.42, 0.5, 0.7, 0.8], [20, 0, 0, -20])
+
+  // Vignette darken (soft, not full bands)
+  const vignetteOpacity = useTransform(
+    progress,
+    [0, 0.35, 0.65, 1],
+    [0, 0.7, 0.7, 0],
+  )
+
+  // ---- BAND title (shared by letterbox/sidebox/diagonal) ----
   const titleOpacity = useTransform(
     scrollY,
     [s + len * 0.32, s + len * 0.44, s + len * 0.6, s + len * 0.72],
@@ -74,7 +141,7 @@ export default function ChapterBridge({
     [s + len * 0.3, s + len * 0.5, s + len * 0.72],
     [30, 0, -30],
   )
-  const lineScaleX = useTransform(
+  const bandLineScaleX = useTransform(
     scrollY,
     [s + len * 0.36, s + len * 0.5, s + len * 0.64],
     [0, 1, 0],
@@ -82,9 +149,75 @@ export default function ChapterBridge({
 
   if (!bounds) return null
 
+  if (style === 'flyIn') {
+    return (
+      <>
+        {/* Soft radial vignette darken — not a hard band */}
+        <motion.div
+          className="fixed inset-0 z-40 pointer-events-none"
+          style={{
+            opacity: vignetteOpacity,
+            background:
+              'radial-gradient(ellipse 60% 60% at 50% 50%, rgba(10,10,15,0.35) 0%, rgba(10,10,15,0.85) 50%, rgba(10,10,15,0.98) 100%)',
+          }}
+          aria-hidden
+        />
+
+        {/* Title overlay — number + assembled word + label */}
+        <div
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center pointer-events-none px-6"
+          aria-hidden
+        >
+          {/* "CHAPTER" label */}
+          <motion.div
+            className="text-mono text-[10px] md:text-[11px] tracking-[0.5em] uppercase text-bone/75 mb-3 drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]"
+            style={{ opacity: labelOpacity, y: labelY }}
+          >
+            chapter
+          </motion.div>
+
+          {/* Big chapter number — flies in from far with blur, scale, rotate */}
+          <motion.div
+            className={`text-display text-[28vw] md:text-[20vw] font-light leading-none tracking-tighter ${accent} drop-shadow-[0_8px_28px_rgba(0,0,0,0.85)]`}
+            style={{
+              scale: numScale,
+              opacity: numOpacity,
+              filter: numFilter,
+              rotate: numRotate,
+              willChange: 'transform, filter, opacity',
+            }}
+          >
+            {number}
+          </motion.div>
+
+          {/* Accent line */}
+          <motion.div
+            className="h-[2px] w-36 md:w-56 bg-amber my-4 shadow-[0_0_16px_rgba(214,141,58,0.7)]"
+            style={{ scaleX: lineScaleX, transformOrigin: '50% 50%' }}
+          />
+
+          {/* Word — each char flies in from scattered random position */}
+          <div
+            className="text-display text-[10vw] md:text-[6vw] font-light italic text-bone tracking-tighter flex"
+            style={{ filter: 'drop-shadow(0 4px 18px rgba(0,0,0,0.95))' }}
+          >
+            {word.split('').map((char, i) => (
+              <FlyChar
+                key={`${word}-${i}`}
+                char={char}
+                seed={(i + 1) / Math.max(1, word.length)}
+                progress={progress}
+              />
+            ))}
+          </div>
+        </div>
+      </>
+    )
+  }
+
+  // ---- BAND-BASED STYLES (letterbox / sidebox / diagonal) ----
   return (
     <>
-      {/* Style: LETTERBOX — top + bottom horizontal bands */}
       {style === 'letterbox' && (
         <>
           <motion.div
@@ -100,7 +233,6 @@ export default function ChapterBridge({
         </>
       )}
 
-      {/* Style: SIDEBOX — left + right vertical bands */}
       {style === 'sidebox' && (
         <>
           <motion.div
@@ -116,7 +248,6 @@ export default function ChapterBridge({
         </>
       )}
 
-      {/* Style: DIAGONAL — rotated letterbox creates angled bands */}
       {style === 'diagonal' && (
         <div className="fixed inset-0 z-40 pointer-events-none overflow-hidden">
           <div className="absolute inset-[-20%] origin-center" style={{ transform: 'rotate(-8deg)' }}>
@@ -134,7 +265,6 @@ export default function ChapterBridge({
         </div>
       )}
 
-      {/* Centered chapter card — appears during the closed phase */}
       <motion.div
         className="fixed inset-0 z-50 flex flex-col items-center justify-center pointer-events-none px-6"
         style={{ opacity: titleOpacity }}
@@ -154,7 +284,7 @@ export default function ChapterBridge({
         </motion.div>
         <motion.div
           className="h-[2px] w-36 md:w-48 bg-amber my-3 shadow-[0_0_12px_rgba(214,141,58,0.6)]"
-          style={{ scaleX: lineScaleX, transformOrigin: '50% 50%' }}
+          style={{ scaleX: bandLineScaleX, transformOrigin: '50% 50%' }}
         />
         <motion.div
           className="text-display text-[8vw] md:text-[4vw] font-light italic text-bone tracking-tighter drop-shadow-[0_4px_18px_rgba(0,0,0,0.95)]"
