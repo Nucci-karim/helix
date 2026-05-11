@@ -118,6 +118,7 @@ export default function App() {
           scaleStart={1}
           scaleEnd={1.1}
           wipeIn={false}
+          introDarken={0.75}
           outroEffect="multiply"
           outroStart={0.7}
           outro={
@@ -237,6 +238,7 @@ export default function App() {
           scaleStart={1.12}
           scaleEnd={1}
           wipeIn={false}
+          introDarken={0.75}
           outroEffect="darken"
           outroDarken={0.86}
           outroStart={0.68}

@@ -118,11 +118,13 @@ export default function ChapterBridge({
   const labelOpacity = useTransform(progress, [0.42, 0.5, 0.7, 0.8], [0, 1, 1, 0])
   const labelY = useTransform(progress, [0.42, 0.5, 0.7, 0.8], [20, 0, 0, -20])
 
-  // Vignette darken (soft, not full bands)
+  // Vignette darken — stronger at peak so the section boundary
+  // (where previous section ends + next begins in document flow) is
+  // hidden during the bridge transition. Soft in/out via opacity.
   const vignetteOpacity = useTransform(
     progress,
-    [0, 0.35, 0.65, 1],
-    [0, 0.7, 0.7, 0],
+    [0, 0.32, 0.68, 1],
+    [0, 0.96, 0.96, 0],
   )
 
   // ---- BAND title (shared by letterbox/sidebox/diagonal) ----
@@ -152,13 +154,19 @@ export default function ChapterBridge({
   if (style === 'flyIn') {
     return (
       <>
-        {/* Soft radial vignette darken — not a hard band */}
+        {/* Layered vignette darken — strong at top/bottom edges to hide the
+            section boundary seam, softer at center so the video remains
+            subtly visible behind the title. */}
         <motion.div
           className="fixed inset-0 z-40 pointer-events-none"
           style={{
             opacity: vignetteOpacity,
-            background:
-              'radial-gradient(ellipse 60% 60% at 50% 50%, rgba(10,10,15,0.35) 0%, rgba(10,10,15,0.85) 50%, rgba(10,10,15,0.98) 100%)',
+            background: [
+              // Strong vertical darken at top + bottom edges (hides seam)
+              'linear-gradient(180deg, rgba(10,10,15,1) 0%, rgba(10,10,15,0.65) 25%, rgba(10,10,15,0.45) 50%, rgba(10,10,15,0.65) 75%, rgba(10,10,15,1) 100%)',
+              // Soft radial frame on top
+              'radial-gradient(ellipse 80% 80% at 50% 50%, transparent 10%, rgba(10,10,15,0.6) 70%, rgba(10,10,15,1) 100%)',
+            ].join(', '),
           }}
           aria-hidden
         />
