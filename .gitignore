@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Frame sequences (large binaries, not for git)
+public/frames/
+
+# Source media (excluded - regenerate via ffmpeg)
+/*.mp4
+/*.webp
